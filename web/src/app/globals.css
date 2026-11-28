@@ -360,3 +360,16 @@ table.data tr.group th { padding-top: 18px; font: 600 12px var(--font); color: v
 .chips-label { align-self: center; font: 500 12.5px var(--font); color: var(--label-3); margin-right: 2px; }
 .sheet-body .ticker-list { position: static; width: 100%; margin-top: 6px; box-shadow: none; background: var(--card-2); }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
+
+/* ---------- plain-English help ---------- */
+.row-hint { display: block; font-size: 12px; color: var(--label-3); margin-top: 1px; letter-spacing: 0; }
+.glossary-link { margin-top: 10px; font-size: 14px; }
+.glossary-link a { color: var(--accent); }
+.glossary-group h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--label-3); margin: 1.8em 0 0.6em; }
+.glossary { margin: 0; background: var(--card); border-radius: var(--r-md); overflow: hidden; }
+.glossary > div { padding: 14px 18px; scroll-margin-top: 80px; }
+.glossary > div + div { box-shadow: inset 0 0.5px 0 var(--sep); }
+.glossary dt { color: var(--label); font-weight: 600; font-size: 16px; }
+.glossary dd { margin: 3px 0 0; font-size: 15.5px; line-height: 1.5; }
+.glossary-eg { display: block; margin-top: 6px; font-size: 14px; color: var(--label-3); }
+.glossary-eg::before { content: "Example: "; color: var(--label-2); font-weight: 500; }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import Exhibit, { Key } from "@/components/Exhibit";
 import TimeChart from "@/components/charts/TimeChart";
@@ -94,19 +95,19 @@ export default function Results({ r }: { r: BacktestResponse }) {
               </tr>
             </thead>
             <tbody>
-              <Row label="CAGR" a={s.cagr} b={b.cagr} f={(x) => pct(x)} higher />
-              <Row label="Sharpe ratio" a={s.sharpe} b={b.sharpe} f={(x) => num(x)} higher />
-              <Row label="Max drawdown" a={s.max_drawdown} b={b.max_drawdown} f={(x) => pct(x, 0)} higher />
-              <Row label="Volatility" a={s.volatility} b={b.volatility} f={(x) => pct(x)} higher={false} />
-              <Row label={monthly ? "Final value" : `Growth of ${money(cfg.capital, ccy)}`} a={s.final_value} b={b.final_value} f={(x) => money(x, ccy, true)} higher />
-              {monthly && <Row label="Money-weighted (IRR)" a={s.irr} b={b.irr} f={(x) => pct(x)} higher />}
+              <Row label="CAGR" hint="Average growth per year" a={s.cagr} b={b.cagr} f={(x) => pct(x)} higher />
+              <Row label="Sharpe ratio" hint="Reward per unit of risk" a={s.sharpe} b={b.sharpe} f={(x) => num(x)} higher />
+              <Row label="Max drawdown" hint="Worst fall from a high" a={s.max_drawdown} b={b.max_drawdown} f={(x) => pct(x, 0)} higher />
+              <Row label="Volatility" hint="How bumpy the ride was" a={s.volatility} b={b.volatility} f={(x) => pct(x)} higher={false} />
+              <Row label={monthly ? "Final value" : `Growth of ${money(cfg.capital, ccy)}`} hint="What the money became" a={s.final_value} b={b.final_value} f={(x) => money(x, ccy, true)} higher />
+              {monthly && <Row label="Money-weighted (IRR)" hint="Yearly return on cash you put in" a={s.irr} b={b.irr} f={(x) => pct(x)} higher />}
               <tr>
-                <th scope="row">Time in market</th>
+                <Label label="Time in market" hint="Share of days invested" />
                 <td>{pct(s.time_in_market, 0)}</td>
                 <td className="worse">100%</td>
               </tr>
               <tr>
-                <th scope="row">Trades · costs paid</th>
+                <Label label="Trades · costs paid" hint="Buys + sells, and fees" />
                 <td>
                   {s.trades} · {money(s.costs_paid, ccy, true)}
                 </td>
@@ -114,6 +115,9 @@ export default function Results({ r }: { r: BacktestResponse }) {
               </tr>
             </tbody>
           </table>
+          <p className="glossary-link">
+            <Link href="/methodology#glossary">What do these terms mean? Plain-English guide →</Link>
+          </p>
           <dl className="margin-notes">
             <div>
               <dt>Execution</dt>
@@ -242,11 +246,20 @@ export default function Results({ r }: { r: BacktestResponse }) {
   );
 }
 
-function Row({ label, a, b, f, higher }: { label: string; a: number | null; b: number | null; f: (x: number) => string; higher: boolean }) {
+function Label({ label, hint }: { label: string; hint?: string }) {
+  return (
+    <th scope="row">
+      {label}
+      {hint && <span className="row-hint">{hint}</span>}
+    </th>
+  );
+}
+
+function Row({ label, hint, a, b, f, higher }: { label: string; hint?: string; a: number | null; b: number | null; f: (x: number) => string; higher: boolean }) {
   const better = a !== null && b !== null ? (higher ? a > b : a < b) : null;
   return (
     <tr>
-      <th scope="row">{label}</th>
+      <Label label={label} hint={hint} />
       <td className={better === true ? "better" : better === false ? "worse" : ""}>{a === null ? "—" : f(a)}</td>
       <td className={better === false ? "better" : better === true ? "worse" : ""}>{b === null ? "—" : f(b)}</td>
     </tr>

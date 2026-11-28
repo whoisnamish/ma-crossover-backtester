@@ -20,13 +20,13 @@ export function verdict(s: Metrics, b: Metrics): Verdict {
     label = "Beat buy & hold";
     tone = "good";
   } else if (dCagr < 0 && dSharpe >= 0 && ddBetter > 0.05) {
-    label = "Defensive: less risk, less return";
+    label = "Safer ride, but less money";
     tone = "mixed";
   } else if (dCagr < 0 && dSharpe < 0) {
-    label = "Lagged buy & hold";
+    label = "Did worse than buy & hold";
     tone = "bad";
   } else if (dCagr >= 0 && dSharpe < 0) {
-    label = "More return, worse risk-adjusted";
+    label = "More money, but a rougher ride";
     tone = "mixed";
   } else {
     label = "Mixed result";

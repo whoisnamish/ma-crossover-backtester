@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PRESETS } from "@/lib/params";
+import Glossary from "./Glossary";
 
 export const metadata: Metadata = {
   title: "Methodology",
@@ -8,6 +9,7 @@ export const metadata: Metadata = {
 };
 
 const TOC = [
+  ["glossary", "In plain English"],
   ["strategy", "Strategy"],
   ["timing", "Execution timing"],
   ["costs", "Transaction costs"],
@@ -27,7 +29,7 @@ export default function Methodology() {
       <header className="read-head">
         <span className="kicker">Methodology</span>
         <h1>Every assumption, and what it leaves out</h1>
-        <p className="dek">A backtest is only as honest as its assumptions. This page lists every choice the engine makes, why it was made, and what it cannot tell you.</p>
+        <p className="dek">A backtest is only as honest as its assumptions. This page starts with every term explained in plain English, then lists every choice the engine makes, why it was made, and what it cannot tell you.</p>
       </header>
       <div className="read-layout">
         <nav className="toc" aria-label="On this page">
@@ -38,7 +40,9 @@ export default function Methodology() {
           ))}
         </nav>
         <div className="prose">
-          <h2 id="strategy" style={{ marginTop: 0 }}>Strategy</h2>
+          <Glossary />
+
+          <h2 id="strategy">Strategy</h2>
           <p>
             Long-only simple moving-average crossover. On each day the signal is <em>long</em> if the short SMA of the adjusted close is above the long SMA, otherwise <em>cash</em>. There is no shorting, no leverage and no partial positions: the account is either fully invested or fully in cash. Both averages need a full window of data, so the backtest starts on the first day the long SMA exists. Buy-and-hold starts on that same day, so both arms always cover the same period.
           </p>
@@ -153,7 +157,7 @@ export default function Methodology() {
 
           <h2 id="testing">Correctness tests</h2>
           <p>
-            The engine has 94 pytest tests (92% line coverage) and the API has 6 more. They include: cost arithmetic for every trade type; signal timing for each execution mode; metrics checked against closed-form cases; identical cash flows for both arms in monthly mode; a <strong>no-lookahead test</strong> that rewrites every price after a date and checks that no earlier signal or position changes, plus a crash scenario that would catch the bug if it were introduced; and a <strong>12-day backtest worked out by hand</strong> (in <code>engine/tests/fixtures/HAND_CALCULATION.md</code>) and kept as a fixture, which the engine must match to four decimal places.
+            The engine has 94 pytest tests (92% line coverage) and the API has 7 more. They include: cost arithmetic for every trade type; signal timing for each execution mode; metrics checked against closed-form cases; identical cash flows for both arms in monthly mode; a <strong>no-lookahead test</strong> that rewrites every price after a date and checks that no earlier signal or position changes, plus a crash scenario that would catch the bug if it were introduced; and a <strong>12-day backtest worked out by hand</strong> (in <code>engine/tests/fixtures/HAND_CALCULATION.md</code>) and kept as a fixture, which the engine must match to four decimal places.
           </p>
 
           <h2 id="limitations">Known limitations</h2>
