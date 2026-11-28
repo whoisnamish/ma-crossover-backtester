@@ -41,14 +41,14 @@ interface Props {
 }
 
 const toTs = (iso: string) => Date.parse(iso + "T00:00:00Z") / 1000;
-const AXIS = "#8b96ad";
-const GRID = "#1c2840";
+const AXIS = "#8e8e93";
+const GRID = "#2c2c2e";
 
 /**
  * Time-series chart on uPlot (fast enough for 8,000+ daily points on a phone).
  * Draw hooks add in-market shading, buy/sell triangles and labelled date ranges.
  */
-export default function TimeChart({ dates, series, height = 300, log = false, yFormat, tipFormat, markers, bands, bandColor = "rgba(107,155,242,0.09)", ranges, ariaLabel }: Props) {
+export default function TimeChart({ dates, series, height = 300, log = false, yFormat, tipFormat, markers, bands, bandColor = "rgba(10,132,255,0.07)", ranges, ariaLabel }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
 
@@ -90,10 +90,10 @@ export default function TimeChart({ dates, series, height = 300, log = false, yF
         for (const r of rangeTs) {
           const x0 = u.valToPos(r.a, "x", true);
           const x1 = u.valToPos(r.b, "x", true);
-          ctx.fillStyle = "rgba(201,162,39,0.08)";
+          ctx.fillStyle = "rgba(255,159,10,0.10)";
           ctx.fillRect(x0, top, x1 - x0, h);
           if (r.label) {
-            ctx.fillStyle = "#c9a227";
+            ctx.fillStyle = "#ff9f0a";
             ctx.font = `${600 * 1} ${11 * dpr}px system-ui, sans-serif`;
             ctx.fillText(r.label, x0 + 6 * dpr, top + 14 * dpr);
           }
@@ -116,17 +116,17 @@ export default function TimeChart({ dates, series, height = 300, log = false, yF
             ctx.moveTo(x, yy);
             ctx.lineTo(x - s, yy + 1.6 * s);
             ctx.lineTo(x + s, yy + 1.6 * s);
-            ctx.fillStyle = "#3fbf7f";
+            ctx.fillStyle = "#30d158";
           } else {
             const yy = y - 7 * dpr;
             ctx.moveTo(x, yy);
             ctx.lineTo(x - s, yy - 1.6 * s);
             ctx.lineTo(x + s, yy - 1.6 * s);
-            ctx.fillStyle = "#ef6a5f";
+            ctx.fillStyle = "#ff453a";
           }
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = "#0b1220";
+          ctx.strokeStyle = "#1c1c1e";
           ctx.lineWidth = 1 * dpr;
           ctx.stroke();
         }
@@ -137,7 +137,7 @@ export default function TimeChart({ dates, series, height = 300, log = false, yF
         width: el.clientWidth || 600,
         height,
         legend: { show: false },
-        cursor: { drag: { x: true, y: false, setScale: true }, points: { size: 7, fill: "#0b1220" } },
+        cursor: { drag: { x: true, y: false, setScale: true }, points: { size: 7, fill: "#1c1c1e" } },
         scales: { x: { time: true }, y: log ? { distr: 3 } : { auto: true } },
         axes: [
           { stroke: AXIS, grid: { stroke: GRID, width: 1 }, ticks: { stroke: GRID, width: 1, size: 4 }, font: "12px system-ui, sans-serif", gap: 6 },

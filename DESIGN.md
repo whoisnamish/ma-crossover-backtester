@@ -1,51 +1,54 @@
 # DESIGN.md: MA Crossover Backtester
 
-Derived from the shipped build (`web/src/app/globals.css` and components). Direction: **Sell-side Research Note**. The product is laid out like a broker's research note, set on a night desk.
+Derived from the shipped build (`web/src/app/globals.css`, `web/src/components/ui/Controls.tsx`). Direction: **Apple-style dark app**. It follows Apple's iOS dark interface and the motion principles from WWDC's *Designing Fluid Interfaces*. There are no decorative backgrounds.
 
-## Thesis
-Every chart is a numbered **Exhibit**. Its title states the finding ("Worst drawdown −34% for the crossover vs −57% for buy-and-hold"), and its source line states the assumptions it depends on (data, execution, costs). Titles are written from live numbers, never generic.
+## Principles
+Calm, quiet and honest. The number that matters is always the most prominent thing. Every chart title states its finding, and every caption states the assumptions behind it. Nothing moves without a reason.
 
-## Colour (dark only)
+## Colour (iOS dark system palette)
 | Token | Value | Use |
 |---|---|---|
-| `--ground` | #0b1220 | page |
-| `--panel` / `--raised` | #111a2b / #16213a | settings bar, summary box, pressed segments |
-| `--rule` / `--rule-strong` | #22304a / #34456a | table rules, input borders |
-| `--ink` / `--ink-2` / `--muted` | #e6e9ef / #b9c1d0 / #8b96ad | text hierarchy |
+| `--bg` | #000000 | page |
+| `--card` | #1c1c1e | cards, settings, sheets |
+| `--card-2` | #2c2c2e | inputs, inset groups |
+| `--fill` | rgba(118,118,128,.24) | segmented track, chips, ghost buttons |
+| `--sep` | rgba(84,84,88,.6) | 0.5px hairlines |
+| labels | #fff / rgba(235,235,245,.68) / .46 | primary / secondary / tertiary |
+| `--accent` | #0a84ff (systemBlue) | buttons, selection, links |
 
-**Fixed series inks.** Each colour has one meaning everywhere: in every chart, legend and table header.
-- Strategy: blue #6b9bf2
-- Buy & hold: ivory-grey #c3c9d4
-- Short SMA: gold #d4ad2f
-- Long SMA: teal #4fb7a6
-- Buy: green #3fbf7f
-- Sell and WRONG/lookahead: red #ef6a5f
-- In-market periods: a translucent strategy-blue band
-
-Red is reserved for sells, losses and anything wrong. The "Same close" lookahead option, its banner and its bar all carry it.
+**Series inks**, one meaning everywhere:
+- Strategy: blue #0a84ff
+- Buy & hold: gray #aeaeb2
+- Short SMA: orange #ff9f0a
+- Long SMA: mint #63e6e2
+- Buy: green #30d158
+- Sell and WRONG/lookahead: red #ff453a
+- In the market: a 7% blue band
 
 ## Type
-- **Source Serif 4** (600/700) for headings, exhibit titles and KPI figures: the research-note voice.
-- **Public Sans** for UI, body and tables, with tabular lining figures on (`tnum`, `lnum`) for every number.
-- Exhibit title 16.5px serif bold, with a muted "Exhibit n:" prefix. Source lines are 12px muted, with a bold "Source:". Prose pages are 16.5/1.7 at 70ch.
+- **System font stack:** SF Pro on Apple devices, Segoe/Roboto elsewhere.
+- **Tracking varies with size:** large titles at −0.025em, body at −0.009em, small caps labels slightly loose.
+- **Numbers** use tabular figures, so columns line up.
 
 ## Shape and depth
-- Square-ish corners (3px radius).
-- No gradients and no shadows, except the chart tooltip.
-- Structure comes from rules: an Exhibit opens with a 2px ivory top rule, the masthead closes with a 3px strategy-blue rule, and KPI strips use a 2px top rule with 1px dividers.
+- **Cards:** 22px corners (18px on phones), no borders, separated by spacing.
+- **Lists and tables:** grouped, with hairline rows.
+- **Frosted chrome:** the top bar on desktop and the tab bar on phones use 24px blur at 180% saturation, so content scrolls underneath. Both become solid under *Reduce Transparency*.
+
+## Controls
+- **Segmented control:** an iOS track with a thumb that glides between options on a spring (`layoutId`). The lookahead option is red, with a WRONG tag.
+- **Switches:** iOS 51×31, green when on, with a spring-driven knob.
+- **Buttons:** 44px tall, filled blue, with a scale(0.97) press on pointer-down.
+- **Chips:** pills, blue when selected.
+
+## Motion
+- **Springs:** critically damped by default (`bounce 0, duration 0.3–0.5`).
+- **Entrances:** cards fade in and rise 14–16px the first time they appear, cascading across each row of three.
+- **Navigation pill:** glides between tabs.
+- **Phone settings sheet:** slides up with a slight bounce (0.12). Drag it by the grabber or header to move it 1:1. On release it closes or snaps back depending on where momentum would carry it (Apple's projection with d = 0.998). It rubber-bands at the top edge and closes with Escape or a tap on the backdrop.
+- **Accessibility:** `MotionConfig reducedMotion="user"` turns every motion into a fade when the OS asks for less motion.
 
 ## Layout
-- **Backtester:** a full-width settings bar (two rows), then a summary box (~380px) beside Exhibit 1. Below that, Exhibits 2–4 in three columns, robustness Exhibits 5–7, then full statistics beside calendar-year returns, then the trade log.
-- **Mobile (≤760px):** the settings collapse to a one-line summary with an "Edit settings" toggle. The verdict box comes first, then everything stacks in one column.
-- **Read pages:** a kicker, serif H1 and dek, then a sticky table of contents (200px) beside the content. Exhibits sit in pairs comparing the US and Japan.
-
-## Components
-- `Exhibit` and `Key` (legend swatches: line, dashed line, band, buy/sell triangles).
-- `TimeChart`, built on uPlot: log scale option, in-market bands, buy/sell markers, labelled date ranges, tooltip, drag to zoom and double-click to reset.
-- SVG `Heatmap`, `Bars`, `XYLines` and `Histogram`. The heatmap scale runs from navy to ivory, by lightness. Your setting gets a gold box and the best cell a dashed box.
-- Segmented controls: the pressed segment gets a raised fill and a blue underline. The WRONG segment uses red throughout.
-- Notices: neutral, `warn` (amber, used for cold starts) and `wrong` (red, used for lookahead). A dashed-gold `draft` note marks text the author must rewrite.
-- Verdict badge: an outlined uppercase label in good, mixed or bad tone, computed only from the numbers on screen.
-
-## Voice
-Plain English with numbers in every claim. Errors say what happened and what to do next. Nothing is labelled "AI"; draft text is marked as a draft.
+- **Desktop backtester:** a settings card (two rows), then a summary card (~390px) beside the price chart. Below that, charts in rows of three, then the statistics and calendar cards, then the trade log.
+- **Phones:** the settings collapse to a one-line summary with an *Edit* button that opens the sheet. Everything stacks into one column, and the bottom tab bar replaces the top navigation.
+- **Read pages:** a blue kicker, a large title and an intro, then a sticky grouped table of contents beside the content. KPI cards come in rows of four (two on phones).

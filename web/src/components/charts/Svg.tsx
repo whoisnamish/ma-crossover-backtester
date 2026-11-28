@@ -4,18 +4,18 @@ import { useState, type CSSProperties } from "react";
 
 /* Small dependency-free SVG charts: heatmap, horizontal bars, XY lines, histogram. */
 
-const AXIS = "#8b96ad";
-const GRID = "#1c2840";
+const AXIS = "#8e8e93";
+const GRID = "#2c2c2e";
 
 /** Sequential scale from deep navy to bright blue-ivory (lightness carries the value). */
 function seqColor(t: number): string {
   const c = Math.max(0, Math.min(1, t));
   const stops = [
-    [17, 26, 43],
-    [33, 63, 120],
-    [70, 120, 210],
-    [150, 185, 240],
-    [228, 236, 250],
+    [36, 36, 40],
+    [10, 58, 120],
+    [10, 110, 230],
+    [100, 175, 255],
+    [225, 240, 255],
   ];
   const p = c * (stops.length - 1);
   const i = Math.min(stops.length - 2, Math.floor(p));
@@ -83,11 +83,11 @@ export function Heatmap({
                       title={`${r}/${c}: ${format(v)}`}
                       style={{
                         background: seqColor(t),
-                        color: t > 0.62 ? "#0b1220" : "#e6e9ef",
+                        color: t > 0.62 ? "#1c1c1e" : "#ffffff",
                         textAlign: "center",
                         height: 30,
                         fontWeight: isH || isB ? 800 : 500,
-                        outline: isH ? "2px solid #c9a227" : isB ? "2px dashed #e6e9ef" : "none",
+                        outline: isH ? "2px solid #ff9f0a" : isB ? "2px dashed #ffffff" : "none",
                         outlineOffset: isH || isB ? -2 : 0,
                         borderRadius: 2,
                         cursor: "default",
@@ -109,17 +109,17 @@ export function Heatmap({
         </span>
         {highlight && (
           <span>
-            <i className="swatch" style={{ width: 12, height: 12, outline: "2px solid #c9a227", background: "transparent" }} />
+            <i className="swatch" style={{ width: 12, height: 12, outline: "2px solid #ff9f0a", background: "transparent" }} />
             Your setting {highlight[0]}/{highlight[1]}
           </span>
         )}
         {best && (
           <span>
-            <i className="swatch" style={{ width: 12, height: 12, outline: "2px dashed #e6e9ef", background: "transparent" }} />
+            <i className="swatch" style={{ width: 12, height: 12, outline: "2px dashed #ffffff", background: "transparent" }} />
             Best in grid {best[0]}/{best[1]}
           </span>
         )}
-        <span aria-live="polite" style={{ color: "#e6e9ef", minWidth: 120 }}>{hover ?? ""}</span>
+        <span aria-live="polite" style={{ color: "#ffffff", minWidth: 120 }}>{hover ?? ""}</span>
       </div>
     </div>
   );
@@ -145,12 +145,12 @@ export function Bars({
         const labelPos: CSSProperties = it.value >= 0 || !hasNeg ? { left: `calc(${left + w}% + 6px)` } : { right: `calc(${100 - left}% + 6px)` };
         return (
           <div key={it.label} style={{ display: "grid", gridTemplateColumns: "minmax(110px, 38%) 1fr", alignItems: "center", gap: 10, fontSize: 13 }}>
-            <div style={{ color: it.strong ? "#e6e9ef" : "#b9c1d0", fontWeight: it.strong ? 700 : 500, lineHeight: 1.25 }}>
+            <div style={{ color: it.strong ? "#ffffff" : "#c7c7cc", fontWeight: it.strong ? 700 : 500, lineHeight: 1.25 }}>
               {it.label}
               {it.note && <div style={{ color: it.color, fontSize: 11.5, fontWeight: 700 }}>{it.note}</div>}
             </div>
             <div style={{ position: "relative", height: 22 }}>
-              {hasNeg && <div style={{ position: "absolute", left: "50%", top: -3, bottom: -3, width: 1, background: "#34456a" }} />}
+              {hasNeg && <div style={{ position: "absolute", left: "50%", top: -3, bottom: -3, width: 1, background: "#3a3a3c" }} />}
               <div
                 style={{
                   position: "absolute",
@@ -162,7 +162,7 @@ export function Bars({
                   borderRadius: 2,
                 }}
               />
-              <span style={{ position: "absolute", ...labelPos, top: 2, fontWeight: 700, color: it.strong ? "#e6e9ef" : "#b9c1d0", whiteSpace: "nowrap" }}>{format(it.value)}</span>
+              <span style={{ position: "absolute", ...labelPos, top: 2, fontWeight: 700, color: it.strong ? "#ffffff" : "#c7c7cc", whiteSpace: "nowrap" }}>{format(it.value)}</span>
             </div>
           </div>
         );
@@ -218,8 +218,8 @@ export function XYLines({
       ))}
       {vline && vline.x >= x[0] && vline.x <= x[x.length - 1] && (
         <g>
-          <line x1={sx(vline.x)} x2={sx(vline.x)} y1={pad.t} y2={H - pad.b} stroke="#c9a227" strokeDasharray="4 3" />
-          <text x={sx(vline.x) + (sx(vline.x) > W * 0.7 ? -6 : 6)} y={pad.t + 12} fill="#c9a227" fontSize="11.5" fontWeight="700" textAnchor={sx(vline.x) > W * 0.7 ? "end" : "start"}>
+          <line x1={sx(vline.x)} x2={sx(vline.x)} y1={pad.t} y2={H - pad.b} stroke="#ff9f0a" strokeDasharray="4 3" />
+          <text x={sx(vline.x) + (sx(vline.x) > W * 0.7 ? -6 : 6)} y={pad.t + 12} fill="#ff9f0a" fontSize="11.5" fontWeight="700" textAnchor={sx(vline.x) > W * 0.7 ? "end" : "start"}>
             {vline.label}
           </text>
         </g>
@@ -269,7 +269,7 @@ export function Histogram({
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={ariaLabel} style={{ display: "block" }}>
       {counts.map((c, i) => (
-        <rect key={i} x={sx(edges[i]) + 0.5} width={Math.max(1, sx(edges[i + 1]) - sx(edges[i]) - 1)} y={H - pad.b - sh(c)} height={sh(c)} fill="#3a4a6b" />
+        <rect key={i} x={sx(edges[i]) + 0.5} width={Math.max(1, sx(edges[i + 1]) - sx(edges[i]) - 1)} y={H - pad.b - sh(c)} height={sh(c)} fill="#48484a" />
       ))}
       <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke={GRID} />
       {ticks.map((t) => (
@@ -277,8 +277,8 @@ export function Histogram({
           {format(t)}
         </text>
       ))}
-      <line x1={mx} x2={mx} y1={pad.t - 6} y2={H - pad.b} stroke="#6b9bf2" strokeWidth={2.5} />
-      <text x={mx + (mx > W * 0.65 ? -6 : 6)} y={pad.t + 2} fill="#6b9bf2" fontSize="12" fontWeight="700" textAnchor={mx > W * 0.65 ? "end" : "start"}>
+      <line x1={mx} x2={mx} y1={pad.t - 6} y2={H - pad.b} stroke="#0a84ff" strokeWidth={2.5} />
+      <text x={mx + (mx > W * 0.65 ? -6 : 6)} y={pad.t + 2} fill="#0a84ff" fontSize="12" fontWeight="700" textAnchor={mx > W * 0.65 ? "end" : "start"}>
         {markerLabel}
       </text>
     </svg>

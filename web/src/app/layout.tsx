@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Public_Sans, Source_Serif_4 } from "next/font/google";
 import Masthead from "@/components/Masthead";
+import Providers from "@/components/Providers";
 import "./globals.css";
 
-const sans = Public_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif", weight: ["600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "MA Crossover Backtester — US & Japan", template: "%s · MA Crossover Backtester" },
@@ -14,14 +12,15 @@ export const metadata: Metadata = {
   authors: [{ name: "Namish Oberoi" }],
 };
 
-export const viewport: Viewport = { themeColor: "#0b1220", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
+    <html lang="en">
       <body>
-        <Masthead />
-        <main className="page">{children}</main>
+        <Providers>
+          <Masthead />
+          <main className="page">{children}</main>
         <footer className="footer">
           <div className="footer-inner">
             <span>
@@ -32,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </span>
           </div>
         </footer>
+        </Providers>
       </body>
     </html>
   );

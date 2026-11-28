@@ -58,8 +58,8 @@ function Body({ r, cfg }: { r: RobustnessResponse; cfg: BacktestResponse["meta"]
           title={<>On CAGR, the crossover {beText}</>}
           legend={
             <>
-              <Key color="#6b9bf2" label="SMA strategy" />
-              <Key color="#c3c9d4" label="Buy & hold" dash />
+              <Key color="#0a84ff" label="SMA strategy" />
+              <Key color="#aeaeb2" label="Buy & hold" dash />
             </>
           }
           source={
@@ -72,8 +72,8 @@ function Body({ r, cfg }: { r: RobustnessResponse; cfg: BacktestResponse["meta"]
             ariaLabel="CAGR against cost per side"
             x={r.costs.rows.map((x) => x.bps)}
             series={[
-              { label: "Strategy", values: r.costs.rows.map((x) => x.strategy_cagr), color: "#6b9bf2" },
-              { label: "Buy & hold", values: r.costs.rows.map((x) => x.bh_cagr), color: "#c3c9d4", dash: true },
+              { label: "Strategy", values: r.costs.rows.map((x) => x.strategy_cagr), color: "#0a84ff" },
+              { label: "Buy & hold", values: r.costs.rows.map((x) => x.bh_cagr), color: "#aeaeb2", dash: true },
             ]}
             vline={beNum !== null ? { x: beNum, label: `breakeven ${num(beNum, 0)} bp` } : null}
             xFormat={(v) => `${v} bp`}
@@ -129,7 +129,7 @@ function Body({ r, cfg }: { r: RobustnessResponse; cfg: BacktestResponse["meta"]
             format={(v) => v.toFixed(2)}
           />
           <p className="hint" style={{ marginTop: 8 }}>
-            Deflated Sharpe ratio: <b style={{ color: "#e6e9ef" }}>{num(r.deflated_sharpe.deflated_sharpe, 2)}</b>. That is the probability the true Sharpe beats the best you would expect from {r.deflated_sharpe.n_trials} unskilled tries. Below 0.95 is not significant.
+            Deflated Sharpe ratio: <b style={{ color: "#ffffff" }}>{num(r.deflated_sharpe.deflated_sharpe, 2)}</b>. That is the probability the true Sharpe beats the best you would expect from {r.deflated_sharpe.n_trials} unskilled tries. Below 0.95 is not significant.
           </p>
         </Exhibit>
       </div>

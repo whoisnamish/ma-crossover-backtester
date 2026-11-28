@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { motion } from "motion/react";
 
 /**
  * The product's signature: every chart is a numbered Exhibit whose title states
@@ -22,15 +25,23 @@ export default function Exhibit({
   className?: string;
 }) {
   return (
-    <figure className={`exhibit ${className ?? ""}`} id={id} style={{ margin: 0 }}>
+    <motion.figure
+      className={`exhibit ${className ?? ""}`}
+      id={id}
+      style={{ margin: 0 }}
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "0px 0px -40px 0px" }}
+      transition={{ type: "spring", bounce: 0, duration: 0.5, delay: ((Number(n) || 1) - 1) % 3 * 0.06 }}
+    >
       <figcaption className="exhibit-title">
-        <span className="num">Exhibit {n}:</span>
+        <span className="num">Chart {n}</span>
         {title}
       </figcaption>
       {legend && <div className="legend">{legend}</div>}
       <div className="exhibit-body">{children}</div>
       {source && <div className="exhibit-source">{source}</div>}
-    </figure>
+    </motion.figure>
   );
 }
 
@@ -41,7 +52,7 @@ export function Key({ color, label, dash, kind }: { color: string; label: string
   return (
     <span style={{ color }}>
       <i className={`swatch ${dash ? "dash" : ""}`} style={{ background: dash ? undefined : color }} aria-hidden />
-      <span style={{ color: "#b9c1d0" }}>{label}</span>
+      <span style={{ color: "#c7c7cc" }}>{label}</span>
     </span>
   );
 }
