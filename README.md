@@ -2,7 +2,7 @@
 
 A public web app that backtests a long-only moving-average crossover on US and Tokyo-listed securities, with honest execution timing, transaction costs, and a research layer that asks whether the results are real or luck.
 
-**Live site:** `https://<your-app>.vercel.app` · **API:** `https://<your-api>.onrender.com/health` (fill these in after deploying, see [HANDOVER.md](docs/HANDOVER.md))
+**Live site:** https://ma-crossover-backtester.vercel.app · **API:** https://macross-api.onrender.com/health (free hosting: the first request after a quiet spell takes 30–60 s while the API wakes up)
 
 Built by Namish Oberoi. Educational tool, not investment advice.
 

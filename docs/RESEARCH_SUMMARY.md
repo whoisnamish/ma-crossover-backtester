@@ -1,7 +1,7 @@
 # Trend-Following in a Bull Market and a Lost Decade
 
 **A 60-year test of the 50/200-day moving-average crossover on the S&P 500 and the Nikkei 225**
-Namish Oberoi · November 2026 · Code and live tool: `<live site URL>` · `<GitHub URL>`
+Namish Oberoi · November 2026 · Live tool: https://ma-crossover-backtester.vercel.app · Code: https://github.com/whoisnamish/ma-crossover-backtester
 
 > **DRAFT.** The numbers come from the project's backtest engine. The wording is a first draft for me to rewrite in my own words.
 
