@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DEFAULTS, PRESETS, isJapan, type PresetId, type Settings } from "@/lib/params";
 import type { ExecMode } from "@/lib/types";
 import { Segmented, Sheet, Switch, useMedia } from "@/components/ui/Controls";
+import TickerSearch from "./TickerSearch";
 
 const SUGGESTED = [
   { t: "SPY", name: "S&P 500 ETF" },
@@ -28,7 +29,7 @@ export default function SettingsBar({
 }: {
   value: Settings;
   onChange: (s: Settings) => void;
-  onRun: () => void;
+  onRun: (next?: Settings) => void;
   busy: boolean;
   error: string | null;
 }) {
@@ -38,14 +39,21 @@ export default function SettingsBar({
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...s, [k]: v });
   const jp = isJapan(s.ticker);
 
-  const setTicker = (raw: string) => {
+  const withTicker = (raw: string): Settings => {
     const t = raw.toUpperCase();
     const nowJp = isJapan(t);
     let preset = s.preset;
     if (nowJp && preset === "us_retail") preset = "jp_retail";
     if (!nowJp && preset === "jp_retail") preset = "us_retail";
     const p = preset === "custom" ? { commission: s.commission, slippage: s.slippage } : PRESETS[preset];
-    onChange({ ...s, ticker: t, preset, commission: p.commission, slippage: p.slippage, currency: nowJp ? s.currency : "local" });
+    return { ...s, ticker: t, preset, commission: p.commission, slippage: p.slippage, currency: nowJp ? s.currency : "local" };
+  };
+  // choosing a stock runs the backtest straight away
+  const pickTicker = (raw: string) => {
+    const next = withTicker(raw);
+    onChange(next);
+    setOpen(false);
+    onRun(next);
   };
 
   const setPreset = (id: PresetId) => {
@@ -59,26 +67,10 @@ export default function SettingsBar({
   const body = (
     <>
       <div className="settings-row">
-        <label className="field f-ticker">
-          <span>Ticker</span>
-          <input
-            type="text"
-            value={s.ticker}
-            onChange={(e) => setTicker(e.target.value)}
-            list="ticker-suggestions"
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="SPY, 1306.T, ^N225"
-          />
-          <datalist id="ticker-suggestions">
-            {SUGGESTED.map((x) => (
-              <option key={x.t} value={x.t}>
-                {x.name}
-              </option>
-            ))}
-          </datalist>
-        </label>
+        <div className="field f-ticker">
+          <span className="field-label">Stock, ETF or index</span>
+          <TickerSearch value={s.ticker} onPick={pickTicker} />
+        </div>
         <label className="field f-num">
           <span>Short SMA</span>
           <input type="number" inputMode="numeric" min={1} max={400} value={s.short} onChange={(e) => set("short", Math.round(Number(e.target.value)))} />
@@ -134,9 +126,10 @@ export default function SettingsBar({
       </div>
 
       <div className="settings-row secondary">
-        <div className="chips" aria-label="Suggested tickers">
+        <div className="chips quick-picks" aria-label="Quick picks">
+          <span className="chips-label">Quick picks</span>
           {SUGGESTED.map((x) => (
-            <button key={x.t} type="button" className="chip" aria-pressed={s.ticker === x.t} onClick={() => setTicker(x.t)} title={x.name} aria-label={`${x.t} (${x.name})`}>
+            <button key={x.t} type="button" className="chip" aria-pressed={s.ticker === x.t} onClick={() => pickTicker(x.t)} title={x.name} aria-label={`${x.t} (${x.name})`}>
               {x.t}
             </button>
           ))}
@@ -217,7 +210,7 @@ export default function SettingsBar({
               <b>{s.ticker || "—"}</b> · SMA {s.short}/{s.long} · {execLabel} · {s.commission + s.slippage} bp
             </div>
             <button type="button" className="btn btn-ghost btn-sm" aria-expanded={open} onClick={() => setOpen(true)}>
-              Edit
+              Change stock
             </button>
           </div>
           <Sheet open={open} onClose={() => setOpen(false)} title="Backtest settings">

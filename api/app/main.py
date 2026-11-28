@@ -33,7 +33,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 from macross import BacktestConfig, CostModel, ExecutionMode, compute_metrics, prepare_frame, run_backtest
 from macross.costs import COST_PRESETS
-from macross.data import DataError, DataStore, InsufficientHistoryError, InvalidTickerError, UnsupportedTickerError, to_usd
+from macross.data import DataError, DataStore, InsufficientHistoryError, InvalidTickerError, UnsupportedTickerError, normalize_ticker, to_usd
 from macross.metrics import drawdown_series, periods_per_year
 from macross.research import Window, cost_sensitivity, deflated_sharpe, parameter_sweep, random_entry_monte_carlo, sweep_stability
 
@@ -108,6 +108,66 @@ def meta() -> dict:
             {"id": "lookahead", "label": "Same-day close (lookahead) — WRONG"},
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# ticker search (company name or symbol -> supported tickers)
+# ---------------------------------------------------------------------------
+
+# Indices whose currency we know; other markets' indices are left out.
+SEARCH_INDICES = {"^GSPC": "USD", "^IXIC": "USD", "^DJI": "USD", "^NDX": "USD", "^RUT": "USD", "^N225": "JPY"}
+
+
+def _yahoo_search(q: str) -> list[dict]:
+    import yfinance as yf
+
+    return yf.Search(q, max_results=15, news_count=0, lists_count=0).quotes  # type: ignore[no-any-return]
+
+
+SEARCHER = _yahoo_search
+
+
+@lru_cache(maxsize=1024)
+def _search_cached(q: str) -> tuple[dict, ...]:
+    if os.environ.get("MACROSS_OFFLINE") == "1":
+        return ()
+    try:
+        quotes = SEARCHER(q)
+    except Exception:  # Yahoo search is best-effort; the box still accepts typed tickers
+        return ()
+    out: list[dict] = []
+    for r in quotes:
+        sym = str(r.get("symbol") or "").upper()
+        kind = r.get("quoteType")
+        if kind not in ("EQUITY", "ETF", "INDEX"):
+            continue
+        if kind == "INDEX" and sym not in SEARCH_INDICES:
+            continue
+        if "." in sym and not sym.endswith(".T"):
+            continue  # only US and Tokyo listings are supported
+        exch = str(r.get("exchDisp") or r.get("exchange") or "")
+        if kind != "INDEX" and "." not in sym and exch.upper() in ("OTC MARKETS", "PNK", "OTHER OTC"):
+            continue  # skip thin OTC duplicates (e.g. TOYOF)
+        try:
+            normalize_ticker(sym)
+        except DataError:
+            continue
+        out.append(
+            {
+                "symbol": sym,
+                "name": r.get("shortname") or r.get("longname") or sym,
+                "exchange": exch,
+                "type": {"EQUITY": "Stock", "ETF": "ETF", "INDEX": "Index"}[kind],
+                "market": "Tokyo" if sym.endswith(".T") or sym == "^N225" else "US",
+            }
+        )
+    return tuple(out[:8])
+
+
+@app.get("/api/search")
+def search(q: str = Query(..., min_length=1, max_length=40, description="Company name or ticker")) -> dict:
+    """Find US and Tokyo tickers by company name or symbol (via Yahoo Finance search)."""
+    return {"query": q, "results": list(_search_cached(q.strip().lower()))}
 
 
 # ---------------------------------------------------------------------------

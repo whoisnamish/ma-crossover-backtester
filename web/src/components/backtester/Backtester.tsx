@@ -83,7 +83,7 @@ export default function Backtester() {
   return (
     <div className="bt">
       <h1 className="sr-only">Moving average crossover backtester</h1>
-      <SettingsBar value={settings} onChange={setSettings} onRun={() => run(settings)} busy={busy} error={formError} />
+      <SettingsBar value={settings} onChange={setSettings} onRun={(next) => run(next ?? settings)} busy={busy} error={formError} />
 
       {status.kind === "loading" && status.slow && (
         <div className="notice warn" role="status" style={{ marginTop: 16 }}>

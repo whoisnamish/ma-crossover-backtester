@@ -64,7 +64,7 @@ Using today's close to decide *and* to trade is impossible, and it is the most c
 
 ## What the app does
 
-- **Backtester:** any US ticker or Tokyo `.T` ticker, plus ^N225 and ^GSPC.
+- **Backtester:** any US ticker or Tokyo `.T` ticker, plus ^N225 and ^GSPC. Search by company name ("Toyota", "Apple") or ticker; picking a result runs the backtest.
   - Configurable windows.
   - Execution at the next open (default), the next close, or the clearly labelled *wrong* same-day close.
   - Commission and slippage as separate bp inputs, with US retail, Japan retail and Institutional presets.
@@ -81,7 +81,7 @@ Using today's close to decide *and* to trade is impossible, and it is the most c
 flowchart LR
   U[Browser] -->|HTML/JS| V[Next.js on Vercel<br/>/web]
   V -->|static| R[(research.json<br/>pre-computed study)]
-  U -->|GET /api/backtest<br/>GET /api/robustness| A[FastAPI on Render<br/>/api]
+  U -->|GET /api/search<br/>GET /api/backtest<br/>GET /api/robustness| A[FastAPI on Render<br/>/api]
   A --> E[macross engine<br/>/engine · pure Python]
   A --> C[(Disk cache 12h<br/>+ in-memory LRU)]
   C -->|miss| Y[Yahoo Finance via yfinance]
@@ -93,7 +93,7 @@ flowchart LR
 |---|---|
 | `engine/` | `macross`: a pure Python package (pandas, numpy, yfinance). Typed, with docstrings and tests. Data cleaning, signals, simulator, metrics, research studies. No web code. |
 | `engine/scripts/run_research.py` | Regenerates the US vs Japan study: `web/public/data/research.json`, `docs/img/*.png` and `data/snapshot/`. |
-| `api/` | FastAPI wrapper: `/health`, `/api/meta`, `/api/backtest`, `/api/robustness`. |
+| `api/` | FastAPI wrapper: `/health`, `/api/meta`, `/api/search`, `/api/backtest`, `/api/robustness`. |
 | `web/` | Next.js 16 + TypeScript frontend: Backtester, Research, Methodology and Disclaimer pages. Charts use uPlot and hand-built SVG. |
 | `docs/` | Research summary, interview Q&A, handover note, chart images. |
 

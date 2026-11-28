@@ -58,3 +58,24 @@ def test_robustness():
     assert d["sweep"]["stability"]["n_trials"] > 30
     assert len(d["costs"]["rows"]) == 11
     assert d["monte_carlo"]["n_sims"] == 300
+
+
+def test_search_filters_to_us_and_tokyo(monkeypatch):
+    import app.main as m
+
+    fake = [
+        {"symbol": "TM", "quoteType": "EQUITY", "exchDisp": "NYSE", "shortname": "Toyota Motor Corporation"},
+        {"symbol": "7203.T", "quoteType": "EQUITY", "exchDisp": "Tokyo Stock Exchange", "shortname": "TOYOTA MOTOR CORP"},
+        {"symbol": "TOYOF", "quoteType": "EQUITY", "exchDisp": "OTC Markets", "shortname": "Toyota Motor Corp."},
+        {"symbol": "SCT.LS", "quoteType": "EQUITY", "exchDisp": "Lisbon", "shortname": "Toyota Caetano"},
+        {"symbol": "^FTSE", "quoteType": "INDEX", "exchDisp": "FTSE", "shortname": "FTSE 100"},
+        {"symbol": "TOYOTA-OPT", "quoteType": "OPTION", "exchDisp": "OPR", "shortname": "x"},
+    ]
+    monkeypatch.delenv("MACROSS_OFFLINE", raising=False)
+    monkeypatch.setattr(m, "SEARCHER", lambda q: fake)
+    m._search_cached.cache_clear()
+    r = client.get("/api/search", params={"q": "toyota"})
+    assert r.status_code == 200
+    got = [x["symbol"] for x in r.json()["results"]]
+    assert got == ["TM", "7203.T"]
+    assert r.json()["results"][1]["market"] == "Tokyo"

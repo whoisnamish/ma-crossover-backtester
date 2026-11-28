@@ -234,7 +234,7 @@ table.data tr.group th { padding-top: 18px; font: 600 12px var(--font); color: v
 /* ---------- backtester: settings card ---------- */
 .settings { padding: 18px 20px; }
 .settings-mobile { display: none; }
-.settings-row { display: grid; grid-template-columns: minmax(120px, 1fr) 84px 84px minmax(320px, 2.6fr) minmax(170px, 1.3fr) 108px 108px auto; gap: 12px; align-items: end; }
+.settings-row { display: grid; grid-template-columns: minmax(200px, 1.5fr) 84px 84px minmax(320px, 2.4fr) minmax(170px, 1.3fr) 108px 108px auto; gap: 12px; align-items: end; }
 .settings-row.secondary { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: flex-end; margin-top: 16px; padding-top: 16px; border-top: 0.5px solid var(--sep); }
 .settings-row.secondary > .chips:first-child { align-self: center; }
 .f-run { min-width: 150px; }
@@ -340,3 +340,23 @@ table.data tr.group th { padding-top: 18px; font: 600 12px var(--font); color: v
 @media (prefers-contrast: more) {
   :root { --label-2: rgba(235, 235, 245, 0.85); --label-3: rgba(235, 235, 245, 0.68); --sep: rgba(140, 140, 146, 0.9); }
 }
+
+/* ---------- ticker search ---------- */
+.ticker-search { position: relative; }
+.ticker-input { position: relative; display: flex; align-items: center; }
+.ticker-input > svg { position: absolute; left: 11px; color: var(--label-3); pointer-events: none; }
+.ticker-input input { padding-left: 34px; padding-right: 34px; }
+.spinner { position: absolute; right: 12px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--fill-2); border-top-color: var(--accent); animation: spin 700ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ticker-list { position: absolute; z-index: 25; top: calc(100% + 6px); left: 0; width: max(100%, 380px); max-width: calc(100vw - 32px); margin: 0; padding: 6px; list-style: none; background: rgba(44, 44, 46, 0.92); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border-radius: var(--r-md); box-shadow: 0 16px 40px rgba(0,0,0,0.55), inset 0 0 0 0.5px rgba(255,255,255,0.1); transform-origin: top left; max-height: 360px; overflow-y: auto; }
+.ticker-list-head { font: 600 11.5px var(--font); color: var(--label-3); text-transform: uppercase; letter-spacing: 0.03em; padding: 6px 10px 4px; }
+.ticker-row { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border-radius: 10px; cursor: pointer; }
+.ticker-row[aria-selected="true"] { background: rgba(10, 132, 255, 0.22); }
+.ticker-row .sym { font-weight: 600; color: var(--label); font-variant-numeric: tabular-nums; }
+.ticker-row .nm { color: var(--label-2); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ticker-row .mk { font: 600 11px var(--font); padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.ticker-row .mk.us { color: #64d2ff; background: rgba(100, 210, 255, 0.14); }
+.ticker-row .mk.jp { color: #ff9f0a; background: rgba(255, 159, 10, 0.14); }
+.chips-label { align-self: center; font: 500 12.5px var(--font); color: var(--label-3); margin-right: 2px; }
+.sheet-body .ticker-list { position: static; width: 100%; margin-top: 6px; box-shadow: none; background: var(--card-2); }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
