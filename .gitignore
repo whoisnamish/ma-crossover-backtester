@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+node_modules/
+.next/
+.vercel/
+.env*
+!.env.example
+.cache/
+.DS_Store
+.impeccable/review/
+.impeccable/mocks/

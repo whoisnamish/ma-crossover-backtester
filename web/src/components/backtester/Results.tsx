@@ -1,0 +1,423 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Exhibit, { Key } from "@/components/Exhibit";
+import TimeChart from "@/components/charts/TimeChart";
+import { Bars } from "@/components/charts/Svg";
+import { int, longDate, money, num, pct, pp } from "@/lib/format";
+import { verdict } from "@/lib/verdict";
+import type { BacktestResponse, Metrics } from "@/lib/types";
+
+const EXEC_TEXT: Record<string, string> = {
+  next_open: "Signal after the close; filled at the next day's open",
+  next_close: "Signal after the close; filled at the next day's close",
+  lookahead: "WRONG: signal and fill on the same close (lookahead)",
+};
+
+export default function Results({ r }: { r: BacktestResponse }) {
+  const { meta, metrics, series } = r;
+  const s = metrics.strategy;
+  const b = metrics.buy_hold;
+  const ccy = meta.currency;
+  const cfg = meta.config;
+  const v = verdict(s, b);
+  const monthly = cfg.monthly > 0;
+  const wrong = cfg.execution === "lookahead";
+  const costText = `${cfg.commission_bps} bp commission + ${cfg.slippage_bps} bp slippage per side`;
+  const dataText = `Yahoo Finance via yfinance${meta.dividends_included ? ", splits and dividends adjusted" : ", split-adjusted, price only (no dividends)"}${meta.data_source === "snapshot" || meta.data_source === "stale cache" ? `; served from a ${meta.data_source}` : ""}`;
+  const source = (
+    <>
+      <b>Source:</b> {dataText}; author’s calculations. {EXEC_TEXT[cfg.execution]}; {costText}.
+    </>
+  );
+
+  const priceFmt = (x: number) => (ccy === "JPY" ? Math.round(x).toLocaleString("en-US") : x >= 1000 ? Math.round(x).toLocaleString("en-US") : x.toFixed(x < 10 ? 2 : 0));
+  const moneyFmt = (x: number) => money(x, ccy, true);
+  const priceSeries = useMemo(
+    () => [
+      { label: "Adj. close", values: series.close, color: "#c3c9d4", width: 1.1 },
+      { label: `SMA ${cfg.short}`, values: series.sma_short, color: "#d4ad2f", width: 1.6 },
+      { label: `SMA ${cfg.long}`, values: series.sma_long, color: "#4fb7a6", width: 1.6 },
+    ],
+    [series, cfg.short, cfg.long]
+  );
+  const valueSeries = useMemo(() => {
+    const out = [
+      { label: "SMA strategy", values: series.value_strategy, color: "#6b9bf2", width: 2 },
+      { label: "Buy & hold", values: series.value_buy_hold, color: "#c3c9d4", width: 1.5 },
+    ];
+    if (monthly) out.push({ label: "Cash put in", values: series.invested, color: "#8b96ad", width: 1.2, dash: [5, 4] } as (typeof out)[number]);
+    return out;
+  }, [series, monthly]);
+  const ddSeries = useMemo(
+    () => [
+      { label: "SMA strategy", values: series.drawdown_strategy, color: "#6b9bf2", width: 1.6, fill: "rgba(107,155,242,0.16)" },
+      { label: "Buy & hold", values: series.drawdown_buy_hold, color: "#c3c9d4", width: 1.2 },
+    ],
+    [series]
+  );
+  const longRange = series.dates.length > 1500;
+
+  const bias = Object.fromEntries(r.bias_check.map((x) => [x.mode, x]));
+  const honest = bias["next_open"];
+  const look = bias["lookahead"];
+
+  return (
+    <>
+      {wrong && (
+        <div className="notice wrong" role="alert" style={{ marginTop: 20 }}>
+          <Warn />
+          <div>
+            <strong>You are looking at a wrong backtest.</strong> Same-day execution lets the strategy act on a closing price it could not have known in time. It reports {pct(look?.cagr)} a year here; with an honest next-open fill the same rule makes {pct(honest?.cagr)}. Use it only to see how big the bias is.
+          </div>
+        </div>
+      )}
+
+      <section className="bt-top" aria-label="Summary and price chart">
+        <div className="summary panel">
+          <div className={`verdict tone-${v.tone}`}>{v.label}</div>
+          <h2>
+            {meta.ticker}: SMA {cfg.short}/{cfg.long} crossover
+          </h2>
+          <p className="hint" style={{ marginTop: 4 }}>
+            {longDate(meta.start)} – {longDate(meta.end)} · {ccy}
+            {meta.currency !== meta.local_currency ? " (converted from JPY)" : ""}
+          </p>
+          <p className="summary-sentence">{v.sentence}</p>
+          <table className="data summary-table">
+            <thead>
+              <tr>
+                <th scope="col"></th>
+                <th scope="col" style={{ color: "#6b9bf2" }}>Strategy</th>
+                <th scope="col">Buy &amp; hold</th>
+              </tr>
+            </thead>
+            <tbody>
+              <Row label="CAGR" a={s.cagr} b={b.cagr} f={(x) => pct(x)} higher />
+              <Row label="Sharpe ratio" a={s.sharpe} b={b.sharpe} f={(x) => num(x)} higher />
+              <Row label="Max drawdown" a={s.max_drawdown} b={b.max_drawdown} f={(x) => pct(x, 0)} higher />
+              <Row label="Volatility" a={s.volatility} b={b.volatility} f={(x) => pct(x)} higher={false} />
+              <Row label={monthly ? "Final value" : `Growth of ${money(cfg.capital, ccy)}`} a={s.final_value} b={b.final_value} f={(x) => money(x, ccy, true)} higher />
+              {monthly && <Row label="Money-weighted (IRR)" a={s.irr} b={b.irr} f={(x) => pct(x)} higher />}
+              <tr>
+                <th scope="row">Time in market</th>
+                <td>{pct(s.time_in_market, 0)}</td>
+                <td className="worse">100%</td>
+              </tr>
+              <tr>
+                <th scope="row">Trades · costs paid</th>
+                <td>
+                  {s.trades} · {money(s.costs_paid, ccy, true)}
+                </td>
+                <td className="worse">1 · {money(b.costs_paid, ccy, true)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <dl className="margin-notes">
+            <div>
+              <dt>Execution</dt>
+              <dd className={wrong ? "neg" : ""}>{EXEC_TEXT[cfg.execution]}.</dd>
+            </div>
+            <div>
+              <dt>Costs</dt>
+              <dd>
+                {costText}; drag of {pp(s.cost_drag_cagr, 2)} a year.
+              </dd>
+            </div>
+            <div>
+              <dt>Cash</dt>
+              <dd>{cfg.risk_free ? (meta.currency === "USD" ? "Earns the 3-month T-bill rate when out of the market." : "Earns the Bank of Japan short rate when out of the market.") : "Earns nothing when out of the market."}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <Exhibit
+          n={1}
+          title={
+            <>
+              {meta.ticker} with its {cfg.short}- and {cfg.long}-day averages: invested {pct(s.time_in_market, 0)} of the time across {s.trades} trade{s.trades === 1 ? "" : "s"}
+            </>
+          }
+          legend={
+            <>
+              <Key color="#c3c9d4" label="Adjusted close" />
+              <Key color="#d4ad2f" label={`SMA ${cfg.short}`} />
+              <Key color="#4fb7a6" label={`SMA ${cfg.long}`} />
+              <Key color="rgba(107,155,242,0.35)" label="In the market" kind="band" />
+              <Key color="" label="Buy" kind="buy" />
+              <Key color="" label="Sell" kind="sell" />
+            </>
+          }
+          source={
+            <>
+              {source} Log scale. Drag to zoom, double-click to reset.
+            </>
+          }
+        >
+          <TimeChart
+            dates={series.dates}
+            series={priceSeries}
+            log
+            height={380}
+            yFormat={priceFmt}
+            markers={r.markers}
+            bands={series.position}
+            ariaLabel={`Price of ${meta.ticker} with moving averages and trade markers`}
+          />
+        </Exhibit>
+      </section>
+
+      <section className="exhibit-grid" aria-label="Performance exhibits">
+        <Exhibit
+          n={2}
+          title={
+            monthly ? (
+              <>Account value with {money(cfg.monthly, ccy)} a month: {money(s.final_value, ccy, true)} vs {money(b.final_value, ccy, true)}</>
+            ) : (
+              <>
+                Growth of {money(cfg.capital, ccy)}: {money(s.final_value, ccy, true)} with the crossover, {money(b.final_value, ccy, true)} holding
+              </>
+            )
+          }
+          legend={
+            <>
+              <Key color="#6b9bf2" label="SMA strategy" />
+              <Key color="#c3c9d4" label="Buy & hold" />
+              {monthly && <Key color="#8b96ad" label="Cash put in" dash />}
+            </>
+          }
+          source={<>Same cash flows for both. Log scale. {costText}.</>}
+        >
+          <TimeChart dates={series.dates} series={valueSeries} log={longRange || !monthly} height={240} yFormat={moneyFmt} ariaLabel="Account value over time" />
+        </Exhibit>
+
+        <Exhibit
+          n={3}
+          title={
+            <>
+              Worst drawdown {pct(s.max_drawdown, 0)} for the crossover vs {pct(b.max_drawdown, 0)} for buy-and-hold
+            </>
+          }
+          legend={
+            <>
+              <Key color="#6b9bf2" label="SMA strategy" />
+              <Key color="#c3c9d4" label="Buy & hold" />
+            </>
+          }
+          source={<>Decline from the previous peak of the time-weighted return index. Longest time under water: {int(s.max_drawdown_days)} days vs {int(b.max_drawdown_days)}.</>}
+        >
+          <TimeChart dates={series.dates} series={ddSeries} height={240} yFormat={(x) => `${Math.round(x * 100)}%`} tipFormat={(x) => pct(x, 1)} ariaLabel="Drawdowns over time" />
+        </Exhibit>
+
+        <Exhibit
+          n={4}
+          title={
+            <>
+              A lookahead bug would report {pct(look?.cagr)} a year; honest next-open execution earns {pct(honest?.cagr)}
+            </>
+          }
+          source={<>Same data, windows and costs; only the execution timing changes. Lump sum. The red bar is impossible to trade.</>}
+        >
+          <Bars
+            ariaLabel="CAGR under each execution assumption"
+            format={(x) => pct(x)}
+            items={[
+              { label: "Same-day close", note: "WRONG · lookahead", value: look?.cagr ?? 0, color: "#ef6a5f" },
+              { label: "Next open (default)", value: honest?.cagr ?? 0, color: "#6b9bf2", strong: true },
+              { label: "Next close", value: bias["next_close"]?.cagr ?? 0, color: "#4a76c4" },
+              { label: "Buy & hold", value: b.cagr, color: "#c3c9d4" },
+            ]}
+          />
+          <p className="hint" style={{ marginTop: 12 }}>
+            Inflation from lookahead: <b style={{ color: "#ffb4ad" }}>{pp((look?.cagr ?? 0) - (honest?.cagr ?? 0), 2)}</b> per year, Sharpe {num(honest?.sharpe)} → {num(look?.sharpe)}.
+          </p>
+        </Exhibit>
+      </section>
+
+      {meta.warnings.length > 0 && <DataNotes warnings={meta.warnings} />}
+
+      <FullStats r={r} />
+    </>
+  );
+}
+
+function Row({ label, a, b, f, higher }: { label: string; a: number | null; b: number | null; f: (x: number) => string; higher: boolean }) {
+  const better = a !== null && b !== null ? (higher ? a > b : a < b) : null;
+  return (
+    <tr>
+      <th scope="row">{label}</th>
+      <td className={better === true ? "better" : better === false ? "worse" : ""}>{a === null ? "—" : f(a)}</td>
+      <td className={better === false ? "better" : better === true ? "worse" : ""}>{b === null ? "—" : f(b)}</td>
+    </tr>
+  );
+}
+
+function DataNotes({ warnings }: { warnings: string[] }) {
+  return (
+    <details className="notice" style={{ marginTop: 28, display: "block" }}>
+      <summary style={{ cursor: "pointer", color: "#e6e9ef", fontWeight: 600 }}>Data notes for this run ({warnings.length})</summary>
+      <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+        {warnings.map((w) => (
+          <li key={w}>{w}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+const ROWS: { key: keyof Metrics; label: string; f: (x: number, ccy: string) => string; higher?: boolean; group?: string }[] = [
+  { key: "cumulative_return", label: "Cumulative return (time-weighted)", f: (x) => pct(x, 0), higher: true, group: "Return" },
+  { key: "cagr", label: "CAGR", f: (x) => pct(x, 2), higher: true },
+  { key: "irr", label: "Money-weighted return (IRR)", f: (x) => pct(x, 2), higher: true },
+  { key: "final_value", label: "Final value", f: (x, c) => money(x, c), higher: true },
+  { key: "total_contributed", label: "Total cash put in", f: (x, c) => money(x, c) },
+  { key: "volatility", label: "Annualised volatility", f: (x) => pct(x, 1), higher: false, group: "Risk" },
+  { key: "sharpe", label: "Sharpe ratio (excess over cash)", f: (x) => num(x), higher: true },
+  { key: "sortino", label: "Sortino ratio", f: (x) => num(x), higher: true },
+  { key: "max_drawdown", label: "Max drawdown", f: (x) => pct(x, 1), higher: true },
+  { key: "max_drawdown_days", label: "Longest drawdown (calendar days)", f: (x) => int(x), higher: false },
+  { key: "calmar", label: "Calmar ratio (CAGR / max DD)", f: (x) => num(x), higher: true },
+  { key: "time_in_market", label: "Time in market", f: (x) => pct(x, 0), group: "Trading" },
+  { key: "trades", label: "Number of trades (round trips)", f: (x) => int(x) },
+  { key: "win_rate", label: "Win rate (closed trades)", f: (x) => pct(x, 0) },
+  { key: "avg_holding_days", label: "Average holding period (trading days)", f: (x) => int(x) },
+  { key: "turnover", label: "Turnover (× average equity per year)", f: (x) => num(x, 2) },
+  { key: "costs_paid", label: "Total costs paid", f: (x, c) => money(x, c), group: "Costs" },
+  { key: "cost_drag_pct_of_invested", label: "Costs as % of cash put in", f: (x) => pct(x, 2) },
+  { key: "cost_drag_cagr", label: "Cost drag on CAGR", f: (x) => pp(x, 2) },
+];
+
+function FullStats({ r }: { r: BacktestResponse }) {
+  const [showTrades, setShowTrades] = useState(false);
+  const s = r.metrics.strategy;
+  const b = r.metrics.buy_hold;
+  const ccy = r.meta.currency;
+  const monthly = r.meta.config.monthly > 0;
+  const trades = [...r.trades].reverse();
+  return (
+    <section className="stats-grid" aria-label="Detailed statistics">
+      <div>
+        <h2 className="section-h">Full statistics</h2>
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col" style={{ color: "#6b9bf2" }}>Strategy</th>
+                <th scope="col">Buy &amp; hold</th>
+                <th scope="col">Difference</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ROWS.filter((row) => (row.key === "irr" || row.key === "total_contributed" ? monthly : true)).flatMap((row) => {
+                const a = s[row.key] as number | null;
+                const c = b[row.key] as number | null;
+                const better = row.higher === undefined || a === null || c === null ? null : row.higher ? a > c : a < c;
+                const diff = a !== null && c !== null && typeof a === "number" && row.key !== "trades" ? a - c : null;
+                const out = [];
+                if (row.group)
+                  out.push(
+                    <tr className="group" key={`g-${row.group}`}>
+                      <th colSpan={4}>{row.group}</th>
+                    </tr>
+                  );
+                out.push(
+                  <tr key={row.key}>
+                    <th scope="row">{row.label}</th>
+                    <td className={better === true ? "better" : better === false ? "worse" : ""}>{a === null ? "—" : row.f(a, ccy)}</td>
+                    <td className={better === false ? "better" : better === true ? "worse" : ""}>{c === null ? "—" : row.f(c, ccy)}</td>
+                    <td className="worse">{diff === null || ["cumulative_return", "final_value", "total_contributed", "costs_paid", "max_drawdown_days", "avg_holding_days", "time_in_market", "win_rate"].includes(row.key) ? "" : row.key.includes("sharpe") || row.key === "sortino" || row.key === "calmar" || row.key === "turnover" ? (diff > 0 ? "+" : "") + num(diff) : pp(diff, 2)}</td>
+                  </tr>
+                );
+                return out;
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="hint" style={{ marginTop: 8 }}>
+          Return-based ratios use time-weighted daily returns, so monthly deposits do not distort them. {monthly ? "IRR measures what your actual deposits earned." : ""}
+        </p>
+      </div>
+
+      <div>
+        <h2 className="section-h">Calendar-year returns</h2>
+        <div className="table-wrap" style={{ maxHeight: 520, overflowY: "auto" }}>
+          <table className="data">
+            <thead style={{ position: "sticky", top: 0, background: "#0b1220" }}>
+              <tr>
+                <th scope="col">Year</th>
+                <th scope="col" style={{ color: "#6b9bf2" }}>Strategy</th>
+                <th scope="col">Buy &amp; hold</th>
+                <th scope="col">Difference</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...r.calendar].reverse().map((y) => {
+                const d = y.strategy !== null && y.buy_hold !== null ? y.strategy - y.buy_hold : null;
+                return (
+                  <tr key={y.year}>
+                    <th scope="row">{y.year}</th>
+                    <td className={y.strategy !== null && y.strategy < 0 ? "neg" : ""}>{pct(y.strategy)}</td>
+                    <td className={y.buy_hold !== null && y.buy_hold < 0 ? "neg" : ""}>{pct(y.buy_hold)}</td>
+                    <td className={d !== null && d > 0 ? "pos" : "worse"}>{pp(d)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style={{ gridColumn: "1 / -1" }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 16, flexWrap: "wrap" }}>
+          <h2 className="section-h">Trade log</h2>
+          <span className="hint">
+            {r.trades.length} trades · win rate {pct(s.win_rate, 0)} · average hold {int(s.avg_holding_days)} trading days
+          </span>
+          <button className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }} aria-expanded={showTrades} onClick={() => setShowTrades(!showTrades)}>
+            {showTrades ? "Hide trades" : "Show all trades"}
+          </button>
+        </div>
+        {showTrades && (
+          <div className="table-wrap" style={{ marginTop: 8 }}>
+            <table className="data">
+              <thead>
+                <tr>
+                  <th scope="col">Entry</th>
+                  <th scope="col">Entry price</th>
+                  <th scope="col">Exit</th>
+                  <th scope="col">Exit price</th>
+                  <th scope="col">Days held</th>
+                  <th scope="col">Return after costs</th>
+                </tr>
+              </thead>
+              <tbody>
+                {trades.map((t) => (
+                  <tr key={t.entry_date}>
+                    <th scope="row">{t.entry_date}</th>
+                    <td>{t.entry_price.toFixed(2)}</td>
+                    <td>{t.exit_date ?? "still open"}</td>
+                    <td>{t.exit_price?.toFixed(2) ?? "—"}</td>
+                    <td>{int(t.days)}</td>
+                    <td className={t.return > 0 ? "pos" : "neg"}>{pct(t.return, 1, true)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="hint" style={{ marginTop: 6 }}>Prices are adjusted closes/opens in {ccy}, so older prices sit below what was quoted at the time.</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Warn() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
+      <path d="M9 2 17 16H1L9 2Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M9 7v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="9" cy="13.4" r="1" fill="currentColor" />
+    </svg>
+  );
+}

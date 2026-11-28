@@ -1,0 +1,12 @@
+pyproject.toml
+macross/__init__.py
+macross/backtest.py
+macross/costs.py
+macross/data.py
+macross/metrics.py
+macross/signals.py
+macross.egg-info/PKG-INFO
+macross.egg-info/SOURCES.txt
+macross.egg-info/dependency_links.txt
+macross.egg-info/requires.txt
+macross.egg-info/top_level.txt

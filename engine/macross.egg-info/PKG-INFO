@@ -1,0 +1,12 @@
+Metadata-Version: 2.4
+Name: macross
+Version: 1.0.0
+Summary: Research-grade moving-average crossover backtesting engine (US and Japan).
+Requires-Python: >=3.11
+Requires-Dist: pandas>=2.1
+Requires-Dist: numpy>=1.26
+Requires-Dist: yfinance>=0.2.54
+Provides-Extra: dev
+Requires-Dist: pytest>=8; extra == "dev"
+Requires-Dist: pytest-cov>=5; extra == "dev"
+Requires-Dist: matplotlib>=3.8; extra == "dev"
