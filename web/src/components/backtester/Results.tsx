@@ -37,24 +37,24 @@ export default function Results({ r }: { r: BacktestResponse }) {
   const moneyFmt = (x: number) => money(x, ccy, true);
   const priceSeries = useMemo(
     () => [
-      { label: "Adj. close", values: series.close, color: "#aeaeb2", width: 1.1 },
-      { label: `SMA ${cfg.short}`, values: series.sma_short, color: "#ff9f0a", width: 1.6 },
+      { label: "Adj. close", values: series.close, color: "#aeb6cc", width: 1.1 },
+      { label: `SMA ${cfg.short}`, values: series.sma_short, color: "#ffb347", width: 1.6 },
       { label: `SMA ${cfg.long}`, values: series.sma_long, color: "#63e6e2", width: 1.6 },
     ],
     [series, cfg.short, cfg.long]
   );
   const valueSeries = useMemo(() => {
     const out = [
-      { label: "SMA strategy", values: series.value_strategy, color: "#0a84ff", width: 2 },
-      { label: "Buy & hold", values: series.value_buy_hold, color: "#aeaeb2", width: 1.5 },
+      { label: "SMA strategy", values: series.value_strategy, color: "#5b9bff", width: 2 },
+      { label: "Buy & hold", values: series.value_buy_hold, color: "#aeb6cc", width: 1.5 },
     ];
-    if (monthly) out.push({ label: "Cash put in", values: series.invested, color: "#8e8e93", width: 1.2, dash: [5, 4] } as (typeof out)[number]);
+    if (monthly) out.push({ label: "Cash put in", values: series.invested, color: "#7f8db3", width: 1.2, dash: [5, 4] } as (typeof out)[number]);
     return out;
   }, [series, monthly]);
   const ddSeries = useMemo(
     () => [
-      { label: "SMA strategy", values: series.drawdown_strategy, color: "#0a84ff", width: 1.6, fill: "rgba(10,132,255,0.18)" },
-      { label: "Buy & hold", values: series.drawdown_buy_hold, color: "#aeaeb2", width: 1.2 },
+      { label: "SMA strategy", values: series.drawdown_strategy, color: "#5b9bff", width: 1.6, fill: "rgba(91,155,255,0.18)" },
+      { label: "Buy & hold", values: series.drawdown_buy_hold, color: "#aeb6cc", width: 1.2 },
     ],
     [series]
   );
@@ -90,7 +90,7 @@ export default function Results({ r }: { r: BacktestResponse }) {
             <thead>
               <tr>
                 <th scope="col"></th>
-                <th scope="col" style={{ color: "#0a84ff" }}>Strategy</th>
+                <th scope="col" style={{ color: "#5b9bff" }}>Strategy</th>
                 <th scope="col">Buy &amp; hold</th>
               </tr>
             </thead>
@@ -145,10 +145,10 @@ export default function Results({ r }: { r: BacktestResponse }) {
           }
           legend={
             <>
-              <Key color="#aeaeb2" label="Adjusted close" />
-              <Key color="#ff9f0a" label={`SMA ${cfg.short}`} />
+              <Key color="#aeb6cc" label="Adjusted close" />
+              <Key color="#ffb347" label={`SMA ${cfg.short}`} />
               <Key color="#63e6e2" label={`SMA ${cfg.long}`} />
-              <Key color="rgba(10,132,255,0.35)" label="In the market" kind="band" />
+              <Key color="rgba(91,155,255,0.35)" label="In the market" kind="band" />
               <Key color="" label="Buy" kind="buy" />
               <Key color="" label="Sell" kind="sell" />
             </>
@@ -186,9 +186,9 @@ export default function Results({ r }: { r: BacktestResponse }) {
           }
           legend={
             <>
-              <Key color="#0a84ff" label="SMA strategy" />
-              <Key color="#aeaeb2" label="Buy & hold" />
-              {monthly && <Key color="#8e8e93" label="Cash put in" dash />}
+              <Key color="#5b9bff" label="SMA strategy" />
+              <Key color="#aeb6cc" label="Buy & hold" />
+              {monthly && <Key color="#7f8db3" label="Cash put in" dash />}
             </>
           }
           source={<>Same cash flows for both. Log scale. {costText}.</>}
@@ -205,8 +205,8 @@ export default function Results({ r }: { r: BacktestResponse }) {
           }
           legend={
             <>
-              <Key color="#0a84ff" label="SMA strategy" />
-              <Key color="#aeaeb2" label="Buy & hold" />
+              <Key color="#5b9bff" label="SMA strategy" />
+              <Key color="#aeb6cc" label="Buy & hold" />
             </>
           }
           source={<>Decline from the previous peak of the time-weighted return index. Longest time under water: {int(s.max_drawdown_days)} days vs {int(b.max_drawdown_days)}.</>}
@@ -227,10 +227,10 @@ export default function Results({ r }: { r: BacktestResponse }) {
             ariaLabel="CAGR under each execution assumption"
             format={(x) => pct(x)}
             items={[
-              { label: "Same-day close", note: "WRONG · lookahead", value: look?.cagr ?? 0, color: "#ff453a" },
-              { label: "Next open (default)", value: honest?.cagr ?? 0, color: "#0a84ff", strong: true },
+              { label: "Same-day close", note: "WRONG · lookahead", value: look?.cagr ?? 0, color: "#ff5c5c" },
+              { label: "Next open (default)", value: honest?.cagr ?? 0, color: "#5b9bff", strong: true },
               { label: "Next close", value: bias["next_close"]?.cagr ?? 0, color: "#5e5ce6" },
-              { label: "Buy & hold", value: b.cagr, color: "#aeaeb2" },
+              { label: "Buy & hold", value: b.cagr, color: "#aeb6cc" },
             ]}
           />
           <p className="hint" style={{ marginTop: 12 }}>
@@ -317,7 +317,7 @@ function FullStats({ r }: { r: BacktestResponse }) {
             <thead>
               <tr>
                 <th scope="col">Metric</th>
-                <th scope="col" style={{ color: "#0a84ff" }}>Strategy</th>
+                <th scope="col" style={{ color: "#5b9bff" }}>Strategy</th>
                 <th scope="col">Buy &amp; hold</th>
                 <th scope="col">Difference</th>
               </tr>
@@ -357,10 +357,10 @@ function FullStats({ r }: { r: BacktestResponse }) {
         <h2 className="section-h">Calendar-year returns</h2>
         <div className="table-wrap" style={{ maxHeight: 520, overflowY: "auto" }}>
           <table className="data">
-            <thead style={{ position: "sticky", top: 0, background: "#1c1c1e" }}>
+            <thead style={{ position: "sticky", top: 0, background: "#08112a" }}>
               <tr>
                 <th scope="col">Year</th>
-                <th scope="col" style={{ color: "#0a84ff" }}>Strategy</th>
+                <th scope="col" style={{ color: "#5b9bff" }}>Strategy</th>
                 <th scope="col">Buy &amp; hold</th>
                 <th scope="col">Difference</th>
               </tr>

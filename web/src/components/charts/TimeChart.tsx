@@ -41,14 +41,14 @@ interface Props {
 }
 
 const toTs = (iso: string) => Date.parse(iso + "T00:00:00Z") / 1000;
-const AXIS = "#8e8e93";
-const GRID = "#2c2c2e";
+const AXIS = "#7f8db3";
+const GRID = "#14224a";
 
 /**
  * Time-series chart on uPlot (fast enough for 8,000+ daily points on a phone).
  * Draw hooks add in-market shading, buy/sell triangles and labelled date ranges.
  */
-export default function TimeChart({ dates, series, height = 300, log = false, yFormat, tipFormat, markers, bands, bandColor = "rgba(10,132,255,0.07)", ranges, ariaLabel }: Props) {
+export default function TimeChart({ dates, series, height = 300, log = false, yFormat, tipFormat, markers, bands, bandColor = "rgba(91,155,255,0.07)", ranges, ariaLabel }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
 
@@ -93,7 +93,7 @@ export default function TimeChart({ dates, series, height = 300, log = false, yF
           ctx.fillStyle = "rgba(255,159,10,0.10)";
           ctx.fillRect(x0, top, x1 - x0, h);
           if (r.label) {
-            ctx.fillStyle = "#ff9f0a";
+            ctx.fillStyle = "#ffb347";
             ctx.font = `${600 * 1} ${11 * dpr}px system-ui, sans-serif`;
             ctx.fillText(r.label, x0 + 6 * dpr, top + 14 * dpr);
           }
@@ -116,17 +116,17 @@ export default function TimeChart({ dates, series, height = 300, log = false, yF
             ctx.moveTo(x, yy);
             ctx.lineTo(x - s, yy + 1.6 * s);
             ctx.lineTo(x + s, yy + 1.6 * s);
-            ctx.fillStyle = "#30d158";
+            ctx.fillStyle = "#3ddc84";
           } else {
             const yy = y - 7 * dpr;
             ctx.moveTo(x, yy);
             ctx.lineTo(x - s, yy - 1.6 * s);
             ctx.lineTo(x + s, yy - 1.6 * s);
-            ctx.fillStyle = "#ff453a";
+            ctx.fillStyle = "#ff5c5c";
           }
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = "#1c1c1e";
+          ctx.strokeStyle = "#08112a";
           ctx.lineWidth = 1 * dpr;
           ctx.stroke();
         }
@@ -137,15 +137,15 @@ export default function TimeChart({ dates, series, height = 300, log = false, yF
         width: el.clientWidth || 600,
         height,
         legend: { show: false },
-        cursor: { drag: { x: true, y: false, setScale: true }, points: { size: 7, fill: "#1c1c1e" } },
+        cursor: { drag: { x: true, y: false, setScale: true }, points: { size: 7, fill: "#08112a" } },
         scales: { x: { time: true }, y: log ? { distr: 3 } : { auto: true } },
         axes: [
-          { stroke: AXIS, grid: { stroke: GRID, width: 1 }, ticks: { stroke: GRID, width: 1, size: 4 }, font: "12px system-ui, sans-serif", gap: 6 },
+          { stroke: AXIS, grid: { stroke: GRID, width: 1 }, ticks: { stroke: GRID, width: 1, size: 4 }, font: "11px ui-monospace, SFMono-Regular, Menlo, monospace", gap: 6 },
           {
             stroke: AXIS,
             grid: { stroke: GRID, width: 1 },
             ticks: { show: false },
-            font: "12px system-ui, sans-serif",
+            font: "11px ui-monospace, SFMono-Regular, Menlo, monospace",
             size: 64,
             gap: 6,
             values: (_u, vals) => vals.map((v) => (v === null ? "" : fmt(v))),

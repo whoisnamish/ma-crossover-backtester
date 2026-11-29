@@ -64,7 +64,7 @@ Using today's close to decide *and* to trade is impossible, and it is the most c
 
 ## What the app does
 
-- **Backtester:** any US ticker or Tokyo `.T` ticker, plus ^N225 and ^GSPC. Search by company name ("Toyota", "Apple") or ticker; picking a result runs the backtest.
+- **Backtester** (`/backtester`; the home page introduces the product): any US ticker or Tokyo `.T` ticker, plus ^N225 and ^GSPC. Search by company name ("Toyota", "Apple") or ticker; picking a result runs the backtest.
   - Configurable windows.
   - Execution at the next open (default), the next close, or the clearly labelled *wrong* same-day close.
   - Commission and slippage as separate bp inputs, with US retail, Japan retail and Institutional presets.

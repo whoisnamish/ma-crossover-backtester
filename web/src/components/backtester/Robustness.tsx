@@ -58,8 +58,8 @@ function Body({ r, cfg }: { r: RobustnessResponse; cfg: BacktestResponse["meta"]
           title={<>On CAGR, the crossover {beText}</>}
           legend={
             <>
-              <Key color="#0a84ff" label="SMA strategy" />
-              <Key color="#aeaeb2" label="Buy & hold" dash />
+              <Key color="#5b9bff" label="SMA strategy" />
+              <Key color="#aeb6cc" label="Buy & hold" dash />
             </>
           }
           source={
@@ -72,8 +72,8 @@ function Body({ r, cfg }: { r: RobustnessResponse; cfg: BacktestResponse["meta"]
             ariaLabel="CAGR against cost per side"
             x={r.costs.rows.map((x) => x.bps)}
             series={[
-              { label: "Strategy", values: r.costs.rows.map((x) => x.strategy_cagr), color: "#0a84ff" },
-              { label: "Buy & hold", values: r.costs.rows.map((x) => x.bh_cagr), color: "#aeaeb2", dash: true },
+              { label: "Strategy", values: r.costs.rows.map((x) => x.strategy_cagr), color: "#5b9bff" },
+              { label: "Buy & hold", values: r.costs.rows.map((x) => x.bh_cagr), color: "#aeb6cc", dash: true },
             ]}
             vline={beNum !== null ? { x: beNum, label: `breakeven ${num(beNum, 0)} bp` } : null}
             xFormat={(v) => `${v} bp`}
