@@ -18,8 +18,8 @@ export function GrowthChart({ strategy, hold, label }: { strategy: Line; hold: L
     const s0 = strategy.values[0];
     const h0 = hold.values[0];
     return [
-      { label: "SMA 50/200", values: strategy.values.map((v) => v / s0), color: "#5b9bff", width: 2 },
-      { label: "Buy & hold", values: hold.values.map((v) => v / h0), color: "#aeb6cc", width: 1.4 },
+      { label: "SMA 50/200", values: strategy.values.map((v) => v / s0), color: "#6599ff", width: 2 },
+      { label: "Buy & hold", values: hold.values.map((v) => v / h0), color: "#b0cac1", width: 1.4 },
     ];
   }, [strategy, hold]);
   return (
@@ -39,8 +39,8 @@ export function GrowthChart({ strategy, hold, label }: { strategy: Line; hold: L
 export function DrawdownChart({ strategy, hold, label }: { strategy: Line; hold: Line; label: string }) {
   const series = useMemo(
     () => [
-      { label: "SMA 50/200", values: strategy.values, color: "#5b9bff", width: 1.6, fill: "rgba(91,155,255,0.18)" },
-      { label: "Buy & hold", values: hold.values, color: "#aeb6cc", width: 1.1 },
+      { label: "SMA 50/200", values: strategy.values, color: "#6599ff", width: 1.6, fill: "rgba(101, 153, 255,0.18)" },
+      { label: "Buy & hold", values: hold.values, color: "#b0cac1", width: 1.1 },
     ],
     [strategy, hold]
   );
@@ -63,8 +63,8 @@ export function CostChart({ rows, breakeven }: { rows: { bps: number; strategy_c
       ariaLabel="CAGR against trading cost per side"
       x={rows.map((r) => r.bps)}
       series={[
-        { label: "SMA 50/200", values: rows.map((r) => r.strategy_cagr), color: "#5b9bff" },
-        { label: "Buy & hold", values: rows.map((r) => r.bh_cagr), color: "#aeb6cc", dash: true },
+        { label: "SMA 50/200", values: rows.map((r) => r.strategy_cagr), color: "#6599ff" },
+        { label: "Buy & hold", values: rows.map((r) => r.bh_cagr), color: "#b0cac1", dash: true },
       ]}
       vline={breakeven !== null && breakeven <= 50 ? { x: breakeven, label: `breakeven ${num(breakeven, 0)} bp` } : null}
       xFormat={(v) => `${v} bp`}
@@ -107,22 +107,22 @@ export function MonteCarloChart({ counts, edges, actual }: { counts: number[]; e
 export function LookaheadChart({ rows }: { rows: { setting: string; honest: number; look: number }[] }) {
   const items = rows.flatMap((r) => [
     { label: `${r.setting} same-day close`, note: "WRONG", value: r.look, color: "#ff5c5c" },
-    { label: `${r.setting} next open`, value: r.honest, color: "#5b9bff", strong: true },
+    { label: `${r.setting} next open`, value: r.honest, color: "#6599ff", strong: true },
   ]);
   return <Bars ariaLabel="CAGR with and without lookahead bias" items={items} format={(v) => pct(v)} />;
 }
 
 export function CagrBars({ items }: { items: { label: string; value: number; tone: "strategy" | "hold" | "alt"; note?: string }[] }) {
-  const color = { strategy: "#5b9bff", hold: "#aeb6cc", alt: "#5e5ce6" };
+  const color = { strategy: "#6599ff", hold: "#b0cac1", alt: "#66dcb5" };
   return <Bars ariaLabel="Annual return comparison" items={items.map((i) => ({ label: i.label, value: i.value, note: i.note, color: color[i.tone], strong: i.tone === "strategy" }))} format={(v) => pct(v)} />;
 }
 
 export function WalkForwardChart({ dates, wf, fixed, hold }: { dates: string[]; wf: number[]; fixed: number[]; hold: number[] }) {
   const series = useMemo(
     () => [
-      { label: "Walk-forward (re-picked)", values: wf, color: "#ffb347", width: 1.6 },
-      { label: "Fixed 50/200", values: fixed, color: "#5b9bff", width: 2 },
-      { label: "Buy & hold", values: hold, color: "#aeb6cc", width: 1.2 },
+      { label: "Walk-forward (re-picked)", values: wf, color: "#ff9900", width: 1.6 },
+      { label: "Fixed 50/200", values: fixed, color: "#6599ff", width: 2 },
+      { label: "Buy & hold", values: hold, color: "#b0cac1", width: 1.2 },
     ],
     [wf, fixed, hold]
   );

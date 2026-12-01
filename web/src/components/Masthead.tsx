@@ -15,9 +15,11 @@ const LINKS = [
 
 export function Logo({ size = 16 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 22 22" aria-hidden>
-      <path d="M2 17 C6 15, 8 6, 12 8 S17 12, 20 4" fill="none" stroke="#9cc4ff" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M2 14 C7 13, 10 11, 13 10 S18 8, 20 8" fill="none" stroke="#ffb347" strokeWidth="2.2" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="-4 -4 108 108" aria-hidden>
+      <g fill="none" stroke="#8fe35f" strokeWidth="12" strokeLinejoin="round">
+        <path d="M50,0 V20 Q50,24 47,27 L38.5,35.5 Q37,37 37,39 V66 M0,50 H37 M20,21 L37,38 M20,79 L37,62" />
+        <path d="M50,0 V20 Q50,24 47,27 L38.5,35.5 Q37,37 37,39 V66 M0,50 H37 M20,21 L37,38 M20,79 L37,62" transform="rotate(180 50 50)" />
+      </g>
     </svg>
   );
 }

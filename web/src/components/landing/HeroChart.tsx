@@ -66,7 +66,7 @@ export default function HeroChart() {
           <i className="dot live" /> Crossover signal · illustration
         </span>
         <span className="hero-legend">
-          <span><i style={{ background: "#dfe8ff" }} />Price</span>
+          <span><i style={{ background: "#e1fdf4" }} />Price</span>
           <span><i style={{ background: "var(--sma-short)" }} />Short average</span>
           <span><i style={{ background: "var(--sma-long)" }} />Long average</span>
           <span><i className="tri-up" />Buy</span>
@@ -76,8 +76,8 @@ export default function HeroChart() {
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="hero-svg" aria-hidden>
         <defs>
           <linearGradient id="hc-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#7fb0ff" stopOpacity="0.16" />
-            <stop offset="1" stopColor="#7fb0ff" stopOpacity="0" />
+            <stop offset="0" stopColor="#89f5d1" stopOpacity="0.16" />
+            <stop offset="1" stopColor="#89f5d1" stopOpacity="0" />
           </linearGradient>
           <clipPath id="hc-reveal">
             <rect className="hc-reveal" x="0" y="0" width={W} height={H} />

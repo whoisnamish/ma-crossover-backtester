@@ -1,6 +1,6 @@
 # DESIGN.md: MA Backtester
 
-Built from the shipped code in `web/src/app/globals.css`, `web/src/app/page.tsx` and `web/src/components/landing/`. The direction is a **night-blue research instrument**: a deep navy background, a cold horizon glow and hairline borders. Type is a light sans with italic serif accents, and monospace is used for labels, data and buttons. Motion quality follows the author's Rewind project.
+Built from the shipped code in `web/src/app/globals.css`, `web/src/app/page.tsx` and `web/src/components/landing/`. The direction is a **dark-green research instrument (palette: green #097054, yellow #FFDE00, blue #6599FF, orange #FF9900)**: a deep navy background, a cold horizon glow and hairline borders. Type is a light sans with italic serif accents, and monospace is used for labels, data and buttons. Motion quality follows the author's Rewind project.
 
 ## Structure
 - `/` is the **product site**: an animated hero, then *What it is*, *How it works*, *Research and analysis* (real figures from `research.json`), *Methodology*, and a final call to action.

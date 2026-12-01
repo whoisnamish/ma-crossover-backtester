@@ -138,8 +138,8 @@ export default function Research() {
                 title={<>S&amp;P 500: the crossover ends {num(us.strategy.final_value / us.buy_hold.final_value, 2)}× ahead of holding, mostly from the 1970s and 2000s bear markets</>}
                 legend={
                   <>
-                    <Key color="#5b9bff" label="SMA 50/200" />
-                    <Key color="#aeb6cc" label="Buy & hold" />
+                    <Key color="#6599ff" label="SMA 50/200" />
+                    <Key color="#b0cac1" label="Buy & hold" />
                   </>
                 }
                 source={<>{SRC} Growth of 1, log scale, month-end.</>}
@@ -151,8 +151,8 @@ export default function Research() {
                 title={<>Nikkei 225: identical end points, but holding lost {pct(-jp.buy_hold.max_drawdown, 0)} on the way</>}
                 legend={
                   <>
-                    <Key color="#5b9bff" label="SMA 50/200" />
-                    <Key color="#aeb6cc" label="Buy & hold" />
+                    <Key color="#6599ff" label="SMA 50/200" />
+                    <Key color="#b0cac1" label="Buy & hold" />
                   </>
                 }
                 source={<>{SRC} Growth of 1, log scale, month-end. Shaded: 1990–2012.</>}
@@ -186,8 +186,8 @@ export default function Research() {
                 title={<>S&amp;P 500 CAGR by era: the crossover led until 2012, then trailed</>}
                 legend={
                   <>
-                    <Key color="#5b9bff" label="SMA 50/200" />
-                    <Key color="#aeb6cc" label="Buy & hold" />
+                    <Key color="#6599ff" label="SMA 50/200" />
+                    <Key color="#b0cac1" label="Buy & hold" />
                   </>
                 }
                 source={<>{SRC}</>}
@@ -199,8 +199,8 @@ export default function Research() {
                 title={<>Nikkei CAGR by era: a {pp(jpLost.strategy.cagr - jpLost.buy_hold.cagr, 1)} a year edge in 1990–2012 and a lag either side</>}
                 legend={
                   <>
-                    <Key color="#5b9bff" label="SMA 50/200" />
-                    <Key color="#aeb6cc" label="Buy & hold" />
+                    <Key color="#6599ff" label="SMA 50/200" />
+                    <Key color="#b0cac1" label="Buy & hold" />
                   </>
                 }
                 source={<>{SRC}</>}
@@ -232,10 +232,10 @@ export default function Research() {
                   <tr>
                     <th scope="col">Regime (126-day blocks)</th>
                     <th scope="col">US blocks</th>
-                    <th scope="col" style={{ color: "#5b9bff" }}>US crossover</th>
+                    <th scope="col" style={{ color: "#6599ff" }}>US crossover</th>
                     <th scope="col">US hold</th>
                     <th scope="col">Japan blocks</th>
-                    <th scope="col" style={{ color: "#5b9bff" }}>Japan crossover</th>
+                    <th scope="col" style={{ color: "#6599ff" }}>Japan crossover</th>
                     <th scope="col">Japan hold</th>
                   </tr>
                 </thead>
@@ -271,8 +271,8 @@ export default function Research() {
                 title={<>S&amp;P 500: the crossover keeps its CAGR edge up to {num(usBe, 0)} bp per side</>}
                 legend={
                   <>
-                    <Key color="#5b9bff" label="SMA 50/200" />
-                    <Key color="#aeb6cc" label="Buy & hold" dash />
+                    <Key color="#6599ff" label="SMA 50/200" />
+                    <Key color="#b0cac1" label="Buy & hold" dash />
                   </>
                 }
                 source={<>Commission plus slippage per side, 0–50 bp, on every buy and sell. Breakeven beyond 50 bp is reported, not drawn.</>}
@@ -284,8 +284,8 @@ export default function Research() {
                 title={<>Nikkei 225: the edge is gone above {num(jpBe, 0)} bp per side</>}
                 legend={
                   <>
-                    <Key color="#5b9bff" label="SMA 50/200" />
-                    <Key color="#aeb6cc" label="Buy & hold" dash />
+                    <Key color="#6599ff" label="SMA 50/200" />
+                    <Key color="#b0cac1" label="Buy & hold" dash />
                   </>
                 }
                 source={<>Commission plus slippage per side, 0–50 bp, on every buy and sell.</>}
@@ -339,9 +339,9 @@ export default function Research() {
                 title={<>S&amp;P 500 walk-forward: re-optimising every two years ends well behind fixed 50/200</>}
                 legend={
                   <>
-                    <Key color="#ffb347" label="Walk-forward" />
-                    <Key color="#5b9bff" label="Fixed 50/200" />
-                    <Key color="#aeb6cc" label="Buy & hold" />
+                    <Key color="#ff9900" label="Walk-forward" />
+                    <Key color="#6599ff" label="Fixed 50/200" />
+                    <Key color="#b0cac1" label="Buy & hold" />
                   </>
                 }
                 source={<>Out-of-sample test windows only, chained, from {US.walk_forward.folds[0].test[0].slice(0, 4)}. Positions carry over between folds.</>}
@@ -353,9 +353,9 @@ export default function Research() {
                 title={<>Nikkei 225 walk-forward: same result, Sharpe {num(jpWF.walk_forward.sharpe)} vs {num(jpWF.fixed_50_200.sharpe)}</>}
                 legend={
                   <>
-                    <Key color="#ffb347" label="Walk-forward" />
-                    <Key color="#5b9bff" label="Fixed 50/200" />
-                    <Key color="#aeb6cc" label="Buy & hold" />
+                    <Key color="#ff9900" label="Walk-forward" />
+                    <Key color="#6599ff" label="Fixed 50/200" />
+                    <Key color="#b0cac1" label="Buy & hold" />
                   </>
                 }
                 source={<>Out-of-sample test windows only, chained.</>}

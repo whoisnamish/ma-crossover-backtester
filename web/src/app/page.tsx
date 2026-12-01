@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Arrow } from "@/components/Masthead";
+import { Arrow, Logo } from "@/components/Masthead";
 import HeroChart from "@/components/landing/HeroChart";
 import InView from "@/components/landing/InView";
 import { MonteCarloChart, SweepHeatmap } from "@/components/research/Charts";
@@ -71,10 +71,7 @@ export default function Home() {
         </InView>
         <div className="beacon" aria-hidden>
           <div className="tile">
-            <svg width="34" height="34" viewBox="0 0 22 22">
-              <path d="M2 17 C6 15, 8 6, 12 8 S17 12, 20 4" fill="none" stroke="#e8f0ff" strokeWidth="2" strokeLinecap="round" />
-              <path d="M2 14 C7 13, 10 11, 13 10 S18 8, 20 8" fill="none" stroke="#ffb347" strokeWidth="2" strokeLinecap="round" />
-            </svg>
+            <Logo size={38} />
           </div>
           <div className="beam" />
         </div>
@@ -264,10 +261,7 @@ export default function Home() {
         <div className="cta-glow" aria-hidden />
         <InView className="cta-inner">
           <div className="tile tile-sm" aria-hidden>
-            <svg width="26" height="26" viewBox="0 0 22 22">
-              <path d="M2 17 C6 15, 8 6, 12 8 S17 12, 20 4" fill="none" stroke="#e8f0ff" strokeWidth="2" strokeLinecap="round" />
-              <path d="M2 14 C7 13, 10 11, 13 10 S18 8, 20 8" fill="none" stroke="#ffb347" strokeWidth="2" strokeLinecap="round" />
-            </svg>
+            <Logo size={30} />
           </div>
           <h2 className="cta-title">
             Put your strategy <span className="serif">to the test.</span>

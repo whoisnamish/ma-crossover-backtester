@@ -41,14 +41,14 @@ interface Props {
 }
 
 const toTs = (iso: string) => Date.parse(iso + "T00:00:00Z") / 1000;
-const AXIS = "#7f8db3";
-const GRID = "#14224a";
+const AXIS = "#83afa0";
+const GRID = "#184637";
 
 /**
  * Time-series chart on uPlot (fast enough for 8,000+ daily points on a phone).
  * Draw hooks add in-market shading, buy/sell triangles and labelled date ranges.
  */
-export default function TimeChart({ dates, series, height = 300, log = false, yFormat, tipFormat, markers, bands, bandColor = "rgba(91,155,255,0.07)", ranges, ariaLabel }: Props) {
+export default function TimeChart({ dates, series, height = 300, log = false, yFormat, tipFormat, markers, bands, bandColor = "rgba(101, 153, 255,0.07)", ranges, ariaLabel }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
 
@@ -93,7 +93,7 @@ export default function TimeChart({ dates, series, height = 300, log = false, yF
           ctx.fillStyle = "rgba(255,159,10,0.10)";
           ctx.fillRect(x0, top, x1 - x0, h);
           if (r.label) {
-            ctx.fillStyle = "#ffb347";
+            ctx.fillStyle = "#ff9900";
             ctx.font = `${600 * 1} ${11 * dpr}px system-ui, sans-serif`;
             ctx.fillText(r.label, x0 + 6 * dpr, top + 14 * dpr);
           }
@@ -126,7 +126,7 @@ export default function TimeChart({ dates, series, height = 300, log = false, yF
           }
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = "#08112a";
+          ctx.strokeStyle = "#0b271e";
           ctx.lineWidth = 1 * dpr;
           ctx.stroke();
         }
@@ -137,7 +137,7 @@ export default function TimeChart({ dates, series, height = 300, log = false, yF
         width: el.clientWidth || 600,
         height,
         legend: { show: false },
-        cursor: { drag: { x: true, y: false, setScale: true }, points: { size: 7, fill: "#08112a" } },
+        cursor: { drag: { x: true, y: false, setScale: true }, points: { size: 7, fill: "#0b271e" } },
         scales: { x: { time: true }, y: log ? { distr: 3 } : { auto: true } },
         axes: [
           { stroke: AXIS, grid: { stroke: GRID, width: 1 }, ticks: { stroke: GRID, width: 1, size: 4 }, font: "11px ui-monospace, SFMono-Regular, Menlo, monospace", gap: 6 },

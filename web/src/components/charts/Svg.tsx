@@ -4,18 +4,18 @@ import { useState, type CSSProperties } from "react";
 
 /* Small dependency-free SVG charts: heatmap, horizontal bars, XY lines, histogram. */
 
-const AXIS = "#7f8db3";
-const GRID = "#14224a";
+const AXIS = "#83afa0";
+const GRID = "#184637";
 
 /** Sequential scale from deep navy to bright blue-ivory (lightness carries the value). */
 function seqColor(t: number): string {
   const c = Math.max(0, Math.min(1, t));
   const stops = [
-    [16, 26, 56],
-    [10, 58, 120],
-    [10, 110, 230],
-    [100, 175, 255],
-    [225, 240, 255],
+    [19, 53, 42],
+    [18, 112, 81],
+    [26, 214, 151],
+    [112, 243, 199],
+    [227, 253, 244],
   ];
   const p = c * (stops.length - 1);
   const i = Math.min(stops.length - 2, Math.floor(p));
@@ -83,11 +83,11 @@ export function Heatmap({
                       title={`${r}/${c}: ${format(v)}`}
                       style={{
                         background: seqColor(t),
-                        color: t > 0.62 ? "#08112a" : "#ffffff",
+                        color: t > 0.62 ? "#0b271e" : "#ffffff",
                         textAlign: "center",
                         height: 30,
                         fontWeight: isH || isB ? 800 : 500,
-                        outline: isH ? "2px solid #ffb347" : isB ? "2px dashed #ffffff" : "none",
+                        outline: isH ? "2px solid #ff9900" : isB ? "2px dashed #ffffff" : "none",
                         outlineOffset: isH || isB ? -2 : 0,
                         borderRadius: 2,
                         cursor: "default",
@@ -109,7 +109,7 @@ export function Heatmap({
         </span>
         {highlight && (
           <span>
-            <i className="swatch" style={{ width: 12, height: 12, outline: "2px solid #ffb347", background: "transparent" }} />
+            <i className="swatch" style={{ width: 12, height: 12, outline: "2px solid #ff9900", background: "transparent" }} />
             Your setting {highlight[0]}/{highlight[1]}
           </span>
         )}
@@ -218,8 +218,8 @@ export function XYLines({
       ))}
       {vline && vline.x >= x[0] && vline.x <= x[x.length - 1] && (
         <g>
-          <line x1={sx(vline.x)} x2={sx(vline.x)} y1={pad.t} y2={H - pad.b} stroke="#ffb347" strokeDasharray="4 3" />
-          <text x={sx(vline.x) + (sx(vline.x) > W * 0.7 ? -6 : 6)} y={pad.t + 12} fill="#ffb347" fontSize="11.5" fontWeight="700" textAnchor={sx(vline.x) > W * 0.7 ? "end" : "start"}>
+          <line x1={sx(vline.x)} x2={sx(vline.x)} y1={pad.t} y2={H - pad.b} stroke="#ff9900" strokeDasharray="4 3" />
+          <text x={sx(vline.x) + (sx(vline.x) > W * 0.7 ? -6 : 6)} y={pad.t + 12} fill="#ff9900" fontSize="11.5" fontWeight="700" textAnchor={sx(vline.x) > W * 0.7 ? "end" : "start"}>
             {vline.label}
           </text>
         </g>
@@ -269,7 +269,7 @@ export function Histogram({
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={ariaLabel} style={{ display: "block" }}>
       {counts.map((c, i) => (
-        <rect key={i} x={sx(edges[i]) + 0.5} width={Math.max(1, sx(edges[i + 1]) - sx(edges[i]) - 1)} y={H - pad.b - sh(c)} height={sh(c)} fill="#2a3d6e" />
+        <rect key={i} x={sx(edges[i]) + 0.5} width={Math.max(1, sx(edges[i + 1]) - sx(edges[i]) - 1)} y={H - pad.b - sh(c)} height={sh(c)} fill="#2f6956" />
       ))}
       <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke={GRID} />
       {ticks.map((t) => (
@@ -277,8 +277,8 @@ export function Histogram({
           {format(t)}
         </text>
       ))}
-      <line x1={mx} x2={mx} y1={pad.t - 6} y2={H - pad.b} stroke="#5b9bff" strokeWidth={2.5} />
-      <text x={mx + (mx > W * 0.65 ? -6 : 6)} y={pad.t + 2} fill="#5b9bff" fontSize="12" fontWeight="700" textAnchor={mx > W * 0.65 ? "end" : "start"}>
+      <line x1={mx} x2={mx} y1={pad.t - 6} y2={H - pad.b} stroke="#6599ff" strokeWidth={2.5} />
+      <text x={mx + (mx > W * 0.65 ? -6 : 6)} y={pad.t + 2} fill="#6599ff" fontSize="12" fontWeight="700" textAnchor={mx > W * 0.65 ? "end" : "start"}>
         {markerLabel}
       </text>
     </svg>
