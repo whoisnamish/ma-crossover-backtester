@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Arrow, Logo } from "@/components/Masthead";
 import HeroChart from "@/components/landing/HeroChart";
 import InView from "@/components/landing/InView";
+import Intro, { introScript } from "@/components/landing/Intro";
 import { MonteCarloChart, SweepHeatmap } from "@/components/research/Charts";
 import { num, pct } from "@/lib/format";
 import data from "../../public/data/research.json";
@@ -30,6 +31,8 @@ const FEATURES = [
 export default function Home() {
   return (
     <div className="landing">
+      <script dangerouslySetInnerHTML={{ __html: introScript }} />
+      <Intro />
       {/* ---------- hero ---------- */}
       <section className="hero">
         <div className="hero-bg" aria-hidden>

@@ -686,3 +686,22 @@ table.data, .kpi .v, .kpi-strip b, input[type="number"], .summary { font-variant
 a { color: #ffde00; }
 .step-n, .tag::before, .read-head .kicker::before { color: #ffde00; }
 ::selection { background: rgba(255, 222, 0, 0.35); }
+
+/* ---------- brand intro (home page, once per session) ---------- */
+.intro { display: none; position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+html[data-intro="play"] .intro, html[data-intro="reveal"] .intro { display: block; }
+html[data-intro="play"] .intro { pointer-events: auto; }
+html[data-intro="play"] body { overflow: hidden; }
+.intro-field { position: absolute; inset: 0; background: #000; --r: 0px;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) * 1.35 + 2px));
+  mask-image: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) * 1.35 + 2px)); }
+.intro-center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; }
+.intro-mark { width: clamp(84px, 12vw, 128px); aspect-ratio: 1; will-change: transform, opacity; }
+.intro-mark svg { display: block; overflow: visible; }
+.intro-word { font: 500 clamp(17px, 1.8vw, 21px) var(--font); color: #eef3ff; white-space: nowrap; will-change: opacity; }
+
+/* the home page waits for the intro, then its own staggered entrances run */
+html[data-intro="play"] .landing *, html[data-intro="play"] .landing *::before, html[data-intro="play"] .landing *::after { animation-play-state: paused !important; }
+html[data-intro="play"] .site-header { opacity: 0; transform: translateY(-6px); }
+.site-header { transition: opacity 700ms var(--ease-out) 280ms, transform 700ms var(--ease-out) 280ms, background 240ms var(--ease), border-color 240ms var(--ease); }
+html[data-intro="reveal"] .landing .rise { animation-duration: 1100ms; }

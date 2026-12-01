@@ -16,11 +16,11 @@ export const metadata: Metadata = {
   authors: [{ name: "Namish Oberoi" }],
 };
 
-export const viewport: Viewport = { themeColor: "#030814", colorScheme: "dark", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#04130e", colorScheme: "dark", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
       <body>
         <Providers>
           <Masthead />
