@@ -57,7 +57,7 @@ export default function Intro() {
         finish();
         return;
       }
-      await wait(2050); // draw (≈1.1s) + wordmark (≈0.6s) + hold
+      await wait(2750); // draw (≈1.1s) + gradient + shimmer (ends ≈2.85s) + hold
       if (cancelled) return;
       // the mark pushes forward and dissolves while the opening grows from its centre
       const diag = Math.hypot(window.innerWidth, window.innerHeight);
@@ -97,6 +97,26 @@ export default function Intro() {
           transition={{ duration: reduce ? 0.3 : 1.2, ease: EASE }}
         >
           <svg viewBox="-8 -8 116 116" width="100%" height="100%">
+            <defs>
+              <linearGradient id="intro-grad" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stopColor="#8fe35f" />
+                <stop offset="0.4" stopColor="#3fcf8e" />
+                <stop offset="0.85" stopColor="#ffde00" />
+              </linearGradient>
+              <motion.linearGradient
+                id="intro-shine"
+                gradientUnits="userSpaceOnUse"
+                y1="0"
+                y2="40"
+                initial={{ x1: -90, x2: -50 }}
+                animate={reduce ? undefined : { x1: 130, x2: 170 }}
+                transition={{ duration: 1.1, delay: 1.75, ease: [0.45, 0, 0.25, 1] }}
+              >
+                <stop offset="0" stopColor="#fff" stopOpacity="0" />
+                <stop offset="0.5" stopColor="#fff" stopOpacity="0.85" />
+                <stop offset="1" stopColor="#fff" stopOpacity="0" />
+              </motion.linearGradient>
+            </defs>
             <g fill="none" stroke="#8fe35f" strokeWidth="12" strokeLinejoin="round">
               {[0, 180].map((rot) =>
                 HALF.map((d, i) => (
@@ -111,6 +131,23 @@ export default function Intro() {
                 )),
               )}
             </g>
+            {/* once drawn, the mark warms into the brand gradient, then a light sweeps across it */}
+            <motion.g
+              fill="none"
+              stroke="url(#intro-grad)"
+              strokeWidth="12"
+              strokeLinejoin="round"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: reduce ? 0.3 : 0.7, delay: reduce ? 0.2 : 1.2, ease: EASE }}
+            >
+              {[0, 180].map((rot) => HALF.map((d, i) => <path key={`${rot}-${i}`} d={d} transform={rot ? "rotate(180 50 50)" : undefined} />))}
+            </motion.g>
+            {!reduce && (
+              <g fill="none" stroke="url(#intro-shine)" strokeWidth="12" strokeLinejoin="round" style={{ mixBlendMode: "screen" }}>
+                {[0, 180].map((rot) => HALF.map((d, i) => <path key={`${rot}-${i}`} d={d} transform={rot ? "rotate(180 50 50)" : undefined} />))}
+              </g>
+            )}
           </svg>
         </motion.div>
         <motion.div

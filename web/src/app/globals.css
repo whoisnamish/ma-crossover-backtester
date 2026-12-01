@@ -698,7 +698,7 @@ html[data-intro="play"] body { overflow: hidden; }
 .intro-center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; }
 .intro-mark { width: clamp(84px, 12vw, 128px); aspect-ratio: 1; will-change: transform, opacity; }
 .intro-mark svg { display: block; overflow: visible; }
-.intro-word { font: 500 clamp(17px, 1.8vw, 21px) var(--font); color: #eef3ff; white-space: nowrap; will-change: opacity; }
+.intro-word { font: 600 clamp(22px, 2.6vw, 30px) -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", var(--font); color: #eef3ff; white-space: nowrap; will-change: opacity; }
 
 /* the home page waits for the intro, then its own staggered entrances run */
 html[data-intro="play"] .landing *, html[data-intro="play"] .landing *::before, html[data-intro="play"] .landing *::after { animation-play-state: paused !important; }
