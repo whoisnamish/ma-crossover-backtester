@@ -104,3 +104,23 @@ def test_deflated_sharpe_penalises_many_trials(win):
     few = deflated_sharpe(r, win.rf, np.array([0.1, 0.2]), 252)
     many = deflated_sharpe(r, win.rf, np.random.default_rng(0).normal(0.2, 0.3, 500), 252)
     assert many["deflated_sharpe"] < few["deflated_sharpe"] or many["expected_max_sharpe_annual"] > few["expected_max_sharpe_annual"]
+
+
+def test_claim_checks_pass_on_published_data_and_catch_a_flip():
+    """The Research page's written claims hold for the shipped data, and a flipped number is caught."""
+    import copy
+    import json
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root / "engine" / "scripts"))
+    from check_claims import claims
+
+    data = json.loads((root / "web" / "public" / "data" / "research.json").read_text())
+    assert all(check() for _, check in claims(data))
+    flipped = copy.deepcopy(data)
+    now = flipped["markets"]["US"]["subperiods"][2]
+    now["strategy"]["cagr"] = now["buy_hold"]["cagr"] + 0.01  # crossover now leads after 2013
+    failed = [text for text, check in claims(flipped) if not check()]
+    assert any("after 2013" in t for t in failed)

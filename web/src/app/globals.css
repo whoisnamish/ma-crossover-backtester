@@ -714,3 +714,4 @@ html[data-intro="reveal"] .landing .rise { animation-duration: 1100ms; }
   .summary-table { font-size: 13.5px; }
   .summary-table td, .summary-table th { padding-left: 3px; padding-right: 3px; white-space: normal; }
 }
+.research-stamp { margin-top: 12px; font-size: 13.5px; color: var(--label-3); }

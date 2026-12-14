@@ -25,7 +25,7 @@ You can change both numbers, pick almost any US ticker or Tokyo `.T` ticker, set
 
 Does this rule behave differently in a market that mostly went up (the US) than in one that went sideways or down for decades (Japan after 1990)?
 
-I ran the same 50/200 rule on the S&P 500 and the Nikkei 225 from March 1966 to November 2026, with trading costs of 5 bp per side.
+I ran the same 50/200 rule on the S&P 500 and the Nikkei 225 from March 1966 to November 2026, with trading costs of 5 bp per side. The numbers below are from that run. The live Research page re-runs the study on the 1st of every month.
 
 | | S&P 500 rule | S&P 500 hold | Nikkei rule | Nikkei hold |
 |---|---:|---:|---:|---:|
