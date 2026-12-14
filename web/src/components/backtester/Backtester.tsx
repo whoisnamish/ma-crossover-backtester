@@ -108,7 +108,8 @@ export default function Backtester() {
       )}
 
       {result ? (
-        <div style={{ opacity: busy ? 0.55 : 1, transition: "opacity 200ms ease-out" }} aria-busy={busy}>
+        // dimmed while a new run loads, or when the latest run failed (these results are from an earlier run)
+        <div style={{ opacity: busy || status.kind === "error" ? 0.55 : 1, transition: "opacity 200ms ease-out" }} aria-busy={busy}>
           <Results r={result} />
           <Robustness r={robust} state={robustState} error={robustError} base={result} />
         </div>

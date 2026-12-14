@@ -15,6 +15,7 @@ instant. If Yahoo Finance is unreachable the bundled snapshots in
 
 from __future__ import annotations
 
+import json
 import math
 from contextlib import asynccontextmanager
 import os
@@ -27,7 +28,7 @@ from typing import Literal, Optional
 
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
@@ -209,6 +210,17 @@ def _parse_date(s: Optional[str]) -> Optional[date]:
         raise HTTPException(422, f"Dates must look like 2010-01-31 (got {s!r}).") from exc
 
 
+def _check_dates(start: Optional[str], end: Optional[str]) -> None:
+    """Reject malformed or reversed date ranges before any work is done."""
+    a, b = _parse_date(start), _parse_date(end)
+    if a and b and a >= b:
+        raise HTTPException(422, "The start date must be before the end date.")
+
+
+def _json(payload: object) -> Response:
+    return Response(payload if isinstance(payload, (bytes, str)) else json.dumps(payload), media_type="application/json")
+
+
 def _load(ticker: str, currency: str):
     """Prices, rf and (for USD view) signal prices; raises HTTPException with friendly text."""
     try:
@@ -220,10 +232,18 @@ def _load(ticker: str, currency: str):
     except DataError as exc:
         raise HTTPException(503, f"The data provider is unavailable right now. {exc}") from exc
     warnings = list(px.warnings)
+    if "-" in px.ticker and px.ticker.rsplit("-", 1)[1] in ("USD", "JPY", "EUR", "USDT"):
+        warnings.append(f"{px.ticker} looks like a crypto pair, not a US or Tokyo listing. Results are shown, but costs, trading days and the risk-free rate assume a US stock.")
     frame, signal_close, ccy = px.frame, None, px.currency
     rf_market = px.market
     if currency == "usd" and px.currency == "JPY":
-        frame, fx_warn = to_usd(px.frame, store.usdjpy())
+        try:
+            fx = store.usdjpy()
+        except DataError as exc:
+            raise HTTPException(503, "The USD/JPY exchange rate is unavailable right now. Try the yen view.") from exc
+        if len(fx) == 0:
+            raise HTTPException(503, "The USD/JPY exchange rate is unavailable right now. Try the yen view.")
+        frame, fx_warn = to_usd(px.frame, fx)
         warnings += fx_warn
         signal_close = px.frame["close"]
         ccy, rf_market = "USD", "US"
@@ -256,8 +276,10 @@ Exec = Literal["next_open", "next_close", "lookahead"]
 # ---------------------------------------------------------------------------
 
 
-@lru_cache(maxsize=256)
-def _backtest_cached(ticker: str, short: int, long: int, exec_mode: str, commission: float, slippage: float, capital: float, monthly: float, rf_on: bool, start: Optional[str], end: Optional[str], currency: str, data_day: str) -> dict:
+# Responses are cached as serialized JSON (a parsed result is ~4 MB in memory for
+# fast windows), and the cache is small so the 512 MB free instance can't run out.
+@lru_cache(maxsize=48)
+def _backtest_cached(ticker: str, short: int, long: int, exec_mode: str, commission: float, slippage: float, capital: float, monthly: float, rf_on: bool, start: Optional[str], end: Optional[str], currency: str, data_day: str) -> str:
     px, frame, rf, signal_close, ccy, warnings = _load(ticker, currency)
     try:
         cfg = BacktestConfig(
@@ -308,7 +330,7 @@ def _backtest_cached(ticker: str, short: int, long: int, exec_mode: str, commiss
         for t in run.strategy.trades
     ]
     markers = [{"date": str(m["date"].date()), "price": m["price"] if signal_close is None else _f(signal_close.get(m["date"])), "side": m["side"]} for m in run.strategy.exec_markers]
-    return _clean(
+    return json.dumps(_clean(
         {
             "meta": {
                 "ticker": px.ticker,
@@ -345,7 +367,7 @@ def _backtest_cached(ticker: str, short: int, long: int, exec_mode: str, commiss
             "calendar": _calendar_returns(dates, run.strategy.returns, run.benchmark.returns),
             "bias_check": bias,
         }
-    )
+    ), separators=(",", ":"))
 
 
 @app.get("/api/backtest")
@@ -356,16 +378,17 @@ def backtest(
     exec: Exec = Query("next_open"),
     commission: float = Query(0.0, ge=0, le=500),
     slippage: float = Query(2.0, ge=0, le=500),
-    capital: float = Query(10_000, gt=0, le=1e12),
+    capital: float = Query(10_000, ge=1, le=1e12),
     monthly: float = Query(0.0, ge=0, le=1e10),
     rf: bool = Query(True),
     start: Optional[str] = Query(None, max_length=10),
     end: Optional[str] = Query(None, max_length=10),
     currency: Literal["local", "usd"] = Query("local"),
-) -> dict:
+) -> Response:
     if short >= long:
         raise HTTPException(422, "The short window must be smaller than the long window.")
-    return _backtest_cached(ticker.strip().upper(), short, long, exec, commission, slippage, capital, monthly, rf, start or None, end or None, currency, str(date.today()))
+    _check_dates(start, end)
+    return _json(_backtest_cached(ticker.strip().upper(), short, long, exec, commission, slippage, capital, monthly, rf, start or None, end or None, currency, str(date.today())))
 
 
 # ---------------------------------------------------------------------------
@@ -376,21 +399,21 @@ SWEEP_SHORTS = (5, 10, 20, 30, 40, 50, 60, 80, 100)
 SWEEP_LONGS = (50, 75, 100, 150, 200, 250, 300)
 
 
-@lru_cache(maxsize=128)
-def _robustness_cached(ticker: str, short: int, long: int, exec_mode: str, commission: float, slippage: float, rf_on: bool, start: Optional[str], end: Optional[str], currency: str, data_day: str) -> dict:
+@lru_cache(maxsize=96)
+def _robustness_cached(ticker: str, short: int, long: int, exec_mode: str, commission: float, slippage: float, rf_on: bool, start: Optional[str], end: Optional[str], currency: str, data_day: str) -> str:
     px, frame, rf, signal_close, ccy, warnings = _load(ticker, currency)
     if signal_close is not None:
         warnings.append("Robustness studies use local-currency prices.")
         frame, rf = px.frame, store.risk_free(px.market)
     f = prepare_frame(frame, rf if rf_on else None)
     idx = f.index
-    warm = max(SWEEP_LONGS) - 1
+    warm = max(max(SWEEP_LONGS), long) - 1
     start_pos = max(warm, int(idx.searchsorted(pd.Timestamp(start)))) if start else warm
     end_pos = int(idx.searchsorted(pd.Timestamp(end), side="right")) - 1 if end else len(idx) - 1
     if end_pos - start_pos < 250:
-        raise HTTPException(422, "Robustness studies need at least ~1 year of data after a 300-day warm-up. Pick an earlier start date.")
+        raise HTTPException(422, f"Robustness studies need at least ~1 year of data after a {warm + 1}-day warm-up. Pick an earlier start date.")
     if start_pos > (int(idx.searchsorted(pd.Timestamp(start))) if start else 0):
-        warnings.append(f"Studies start {idx[start_pos].date()} so every window in the heatmap (up to 300 days) has warmed up.")
+        warnings.append(f"Studies start {idx[start_pos].date()} so every window in the heatmap (up to {warm + 1} days) has warmed up.")
     win = Window(f, start_pos, end_pos)
     mode = ExecutionMode(exec_mode)
     cost = CostModel(commission, slippage)
@@ -409,7 +432,7 @@ def _robustness_cached(ticker: str, short: int, long: int, exec_mode: str, commi
     held[0] = 0
     mc = random_entry_monte_carlo(win, held, n_sims=300, cost_rate=cost.rate)
     dsr = deflated_sharpe(r, win.rf, sweep["sharpe"].ravel(), periods_per_year(win.dates))
-    return _clean(
+    return json.dumps(_clean(
         {
             "meta": {"ticker": px.ticker, "start": str(win.dates[0].date()), "end": str(win.dates[-1].date()), "warnings": list(dict.fromkeys(warnings))},
             "costs": costs,
@@ -417,7 +440,7 @@ def _robustness_cached(ticker: str, short: int, long: int, exec_mode: str, commi
             "monte_carlo": mc,
             "deflated_sharpe": dsr,
         }
-    )
+    ), separators=(",", ":"))
 
 
 @app.get("/api/robustness")
@@ -432,9 +455,10 @@ def robustness(
     start: Optional[str] = Query(None, max_length=10),
     end: Optional[str] = Query(None, max_length=10),
     currency: Literal["local", "usd"] = Query("local"),
-) -> dict:
+) -> Response:
     if short >= long:
         raise HTTPException(422, "The short window must be smaller than the long window.")
+    _check_dates(start, end)
     if exec == "lookahead":
         exec = "next_open"  # robustness is always studied with honest execution
-    return _robustness_cached(ticker.strip().upper(), short, long, exec, commission, slippage, rf, start or None, end or None, currency, str(date.today()))
+    return _json(_robustness_cached(ticker.strip().upper(), short, long, exec, commission, slippage, rf, start or None, end or None, currency, str(date.today())))

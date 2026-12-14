@@ -128,11 +128,14 @@ export function apiQuery(s: Settings, robustness = false): string {
 }
 
 export function validate(s: Settings): string | null {
+  const ok = (x: number) => Number.isFinite(x);
   if (!s.ticker.trim()) return "Enter a ticker.";
-  if (!Number.isInteger(s.short) || !Number.isInteger(s.long) || s.short < 1 || s.long < 2) return "Windows must be whole numbers of days.";
+  if (!Number.isInteger(s.short) || s.short < 1 || s.short > 400) return "The short window must be a whole number of days from 1 to 400.";
+  if (!Number.isInteger(s.long) || s.long < 2 || s.long > 500) return "The long window must be a whole number of days from 2 to 500.";
   if (s.short >= s.long) return "The short window must be smaller than the long window.";
-  if (s.long > 500) return "The long window can be at most 500 days.";
-  if (s.capital <= 0) return "Starting capital must be positive.";
+  if (!ok(s.commission) || !ok(s.slippage) || s.commission < 0 || s.slippage < 0 || s.commission > 500 || s.slippage > 500) return "Commission and slippage must each be between 0 and 500 bp.";
+  if (!ok(s.capital) || s.capital < 1 || s.capital > 1e12) return "Starting capital must be between 1 and 1,000,000,000,000.";
+  if (s.mode === "monthly" && (!ok(s.monthly) || s.monthly < 0 || s.monthly > 1e10)) return "The monthly amount must be between 0 and 10,000,000,000.";
   if (s.start && s.end && s.start >= s.end) return "The start date must be before the end date.";
   return null;
 }

@@ -177,3 +177,28 @@ def test_implausible_dividend_ignored():
     adj, warnings = dividend_adjusted_close(pd.Series([10.0, 10, 10], index=idx), pd.Series([0, 5.0, 0], index=idx))
     assert np.allclose(adj, 10.0)
     assert warnings
+
+
+def test_store_memory_is_bounded_and_missing_tickers_are_remembered(tmp_path):
+    import pandas as pd
+    from macross.data import DataStore
+
+    calls = []
+
+    def fetch(t):
+        calls.append(t)
+        if t.startswith("NONE"):
+            return pd.DataFrame()
+        idx = pd.bdate_range("2020-01-01", periods=150)
+        return pd.DataFrame({"Open": 1.0, "Close": 1.0, "Adj Close": 1.0}, index=idx)
+
+    s = DataStore(tmp_path, price_fetcher=fetch, max_memory_items=3)
+    for t in ("AAA", "BBB", "CCC", "DDD"):
+        s.prices(t)
+    assert len(s._memory) == 3
+    for _ in range(3):
+        try:
+            s.prices("NONEX")
+        except Exception:
+            pass
+    assert calls.count("NONEX") == 1

@@ -24,7 +24,9 @@ from __future__ import annotations
 
 import io
 import re
+import threading
 import time
+from collections import OrderedDict
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -298,6 +300,7 @@ class DataStore:
         ttl_hours: float = 12.0,
         price_fetcher: Callable[[str], pd.DataFrame] = _yahoo_download,
         fred_fetcher: Callable[[str], pd.Series] = _fred_download,
+        max_memory_items: int = 48,
     ) -> None:
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
@@ -305,39 +308,65 @@ class DataStore:
         self.ttl = ttl_hours * 3600
         self._price_fetcher = price_fetcher
         self._fred_fetcher = fred_fetcher
-        self._memory: dict[str, tuple[float, object]] = {}
+        # bounded LRU so a long tail of tickers can't exhaust a small server's memory
+        self._memory: OrderedDict[str, tuple[float, object]] = OrderedDict()
+        self._max_memory = max_memory_items
+        self._locks: dict[str, threading.Lock] = {}
+        self._locks_guard = threading.Lock()
+        # tickers the source had no data for, remembered briefly so repeats don't hit Yahoo
+        self._missing: dict[str, float] = {}
 
     # -- generic caching -------------------------------------------------
     @staticmethod
     def _safe(name: str) -> str:
         return re.sub(r"[^A-Za-z0-9_.-]", "_", name)
 
+    def _remember(self, key: str, now: float, df: pd.DataFrame) -> None:
+        self._memory[key] = (now, df)
+        self._memory.move_to_end(key)
+        while len(self._memory) > self._max_memory:
+            self._memory.popitem(last=False)
+
     def _cached(self, key: str, loader: Callable[[], pd.DataFrame]) -> tuple[pd.DataFrame, str]:
+        # one download per key at a time: parallel requests for the same ticker wait
+        # for the first one instead of all hitting the data source
+        with self._locks_guard:
+            lock = self._locks.setdefault(key, threading.Lock())
+        with lock:
+            return self._cached_locked(key, loader)
+
+    def _cached_locked(self, key: str, loader: Callable[[], pd.DataFrame]) -> tuple[pd.DataFrame, str]:
         now = time.time()
         mem = self._memory.get(key)
         if mem and now - mem[0] < self.ttl:
+            self._memory.move_to_end(key)
             return mem[1], "memory"  # type: ignore[return-value]
+        if now - self._missing.get(key, 0.0) < 3600:
+            return pd.DataFrame(), "empty"
         path = self.cache_dir / f"{self._safe(key)}.csv"
         if path.exists() and now - path.stat().st_mtime < self.ttl:
             df = pd.read_csv(path, index_col=0, parse_dates=True)
-            self._memory[key] = (now, df)
+            self._remember(key, now, df)
             return df, "cache"
         error: Optional[Exception] = None
         try:
             df = loader()
             if df is not None and len(df) > 0:
                 df.to_csv(path)
-                self._memory[key] = (now, df)
+                self._remember(key, now, df)
                 return df, "live"
         except Exception as exc:  # network errors, throttling, parsing
             error = exc
         for fallback, label in ((path, "stale cache"), (self._snapshot_path(key), "snapshot")):
             if fallback is not None and fallback.exists():
                 df = pd.read_csv(fallback, index_col=0, parse_dates=True)
-                self._memory[key] = (now, df)
+                self._remember(key, now, df)
                 return df, label
         if error is not None:
             raise DataError(f"Could not download data for {key}: {error}") from error
+        if len(self._missing) > 5000:
+            self._missing.clear()
+        self._missing[key] = now
         return pd.DataFrame(), "empty"
 
     def _snapshot_path(self, key: str) -> Optional[Path]:
@@ -408,7 +437,11 @@ class DataStore:
         s = self._fred("DEXJPUS")
         if len(s):
             return s
-        return self.prices("JPY=X").frame["raw_close"]
+        raw, _ = self._cached("px_JPY=X", lambda: self._price_fetcher("JPY=X"))
+        if raw.empty:
+            return pd.Series(dtype=float)
+        frame, _, _ = clean_ohlc(raw)
+        return frame["raw_close"]
 
 
 def to_usd(frame: pd.DataFrame, usdjpy: pd.Series) -> tuple[pd.DataFrame, list[str]]:

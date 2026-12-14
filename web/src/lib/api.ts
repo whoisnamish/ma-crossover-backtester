@@ -18,7 +18,7 @@ export async function getJSON<T>(path: string, opts: { onSlow?: () => void; sign
   const ctrl = new AbortController();
   const slowTimer = onSlow ? setTimeout(onSlow, 2500) : undefined;
   const killTimer = setTimeout(() => ctrl.abort(new DOMException("timeout", "TimeoutError")), timeoutMs);
-  signal?.addEventListener("abort", () => ctrl.abort(signal.reason));
+  signal?.addEventListener("abort", () => ctrl.abort(signal.reason), { once: true });
   try {
     let res: Response;
     try {

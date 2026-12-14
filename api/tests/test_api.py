@@ -79,3 +79,20 @@ def test_search_filters_to_us_and_tokyo(monkeypatch):
     got = [x["symbol"] for x in r.json()["results"]]
     assert got == ["TM", "7203.T"]
     assert r.json()["results"][1]["market"] == "Tokyo"
+
+
+def test_bad_or_reversed_dates_are_422_not_500():
+    for path in ("/api/backtest", "/api/robustness"):
+        assert client.get(path, params={"start": "abc"}).status_code == 422
+        assert client.get(path, params={"start": "2020-13-45"}).status_code == 422
+        r = client.get(path, params={"start": "2020-01-01", "end": "2019-01-01"})
+        assert r.status_code == 422 and "before the end date" in r.json()["detail"]
+
+
+def test_capital_below_one_rejected():
+    assert client.get("/api/backtest", params={"capital": 1e-300}).status_code == 422
+
+
+def test_robustness_warms_up_the_users_long_window():
+    d = client.get("/api/robustness", params={"short": 50, "long": 450}).json()
+    assert "450 days" in " ".join(d["meta"]["warnings"])
