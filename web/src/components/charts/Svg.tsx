@@ -56,7 +56,7 @@ export function Heatmap({
           <thead>
             <tr>
               <th style={{ color: AXIS, fontWeight: 600, textAlign: "right", paddingRight: 6, whiteSpace: "nowrap" }}>
-                {rowLabel} ↓ / {colLabel} →
+                {rowLabel ? `${rowLabel} ↓ / ${colLabel} →` : `${colLabel} →`}
               </th>
               {cols.map((c) => (
                 <th key={c} style={{ color: AXIS, fontWeight: 600, padding: "0 0 4px", minWidth: 44 }}>
@@ -68,7 +68,7 @@ export function Heatmap({
           <tbody>
             {rows.map((r, i) => (
               <tr key={r}>
-                <th style={{ color: AXIS, fontWeight: 600, textAlign: "right", paddingRight: 8 }}>{r}</th>
+                <th style={{ color: AXIS, fontWeight: 600, textAlign: "right", paddingRight: 8 }}>{rowLabel ? r : "Sharpe"}</th>
                 {cols.map((c, j) => {
                   const v = values[i][j];
                   if (v === null) return <td key={c} />;
@@ -78,9 +78,9 @@ export function Heatmap({
                   return (
                     <td
                       key={c}
-                      onMouseEnter={() => setHover(`${r}/${c}: ${format(v)}`)}
+                      onMouseEnter={() => setHover(`${rowLabel ? `${r}/` : ""}${c}: ${format(v)}`)}
                       onMouseLeave={() => setHover(null)}
-                      title={`${r}/${c}: ${format(v)}`}
+                      title={`${rowLabel ? `${r}/` : ""}${c}: ${format(v)}`}
                       style={{
                         background: seqColor(t),
                         color: t > 0.62 ? "#0b271e" : "#ffffff",
@@ -110,13 +110,13 @@ export function Heatmap({
         {highlight && (
           <span>
             <i className="swatch" style={{ width: 12, height: 12, outline: "2px solid #ff9900", background: "transparent" }} />
-            Your setting {highlight[0]}/{highlight[1]}
+            Your setting {rowLabel ? `${highlight[0]}/${highlight[1]}` : highlight[1]}
           </span>
         )}
         {best && (
           <span>
             <i className="swatch" style={{ width: 12, height: 12, outline: "2px dashed #ffffff", background: "transparent" }} />
-            Best in grid {best[0]}/{best[1]}
+            Best in grid {rowLabel ? `${best[0]}/${best[1]}` : best[1]}
           </span>
         )}
         <span aria-live="polite" style={{ color: "#ffffff", minWidth: 120 }}>{hover ?? ""}</span>

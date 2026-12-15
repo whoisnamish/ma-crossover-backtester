@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from statistics import NormalDist
-from typing import Iterable, Optional, Sequence
+from typing import Callable, Iterable, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -111,6 +111,7 @@ def cost_sensitivity(
     long: int,
     mode: ExecutionMode,
     bps_grid: Sequence[float] = tuple(np.arange(0, 50.01, 2.5)),
+    signal: Optional[np.ndarray] = None,
 ) -> dict:
     """Strategy vs buy-and-hold as per-side costs rise; breakeven cost.
 
@@ -118,7 +119,7 @@ def cost_sensitivity(
     buy-and-hold CAGR (buy-and-hold pays the same rate on its single purchase).
     ``None`` means the strategy trails buy-and-hold even at zero cost.
     """
-    sig = crossover_signal(win.frame["close"], short, long).to_numpy()
+    sig = crossover_signal(win.frame["close"], short, long).to_numpy() if signal is None else signal
     rows = []
     for bps in bps_grid:
         c = bps / 10_000
@@ -166,17 +167,25 @@ def parameter_sweep(
     shorts: Iterable[int] = DEFAULT_SHORTS,
     longs: Iterable[int] = DEFAULT_LONGS,
     keep_returns: bool = False,
+    signal_fn: Optional[Callable[[int, int], np.ndarray]] = None,
+    valid_fn: Optional[Callable[[int, int], bool]] = None,
 ) -> dict:
-    """Sharpe and CAGR for every (short, long) pair with short < long."""
+    """Sharpe and CAGR for every (short, long) pair with short < long.
+
+    ``signal_fn(row, col)`` and ``valid_fn(row, col)`` generalise the grid to
+    other rules (e.g. RSI period x buy threshold); by default it is the SMA
+    crossover with ``short < long``.
+    """
     shorts, longs = list(shorts), list(longs)
+    valid_fn = valid_fn or (lambda a, b: a < b)
     sharpe = np.full((len(shorts), len(longs)), np.nan)
     growth = np.full_like(sharpe, np.nan)
     returns: dict[tuple[int, int], np.ndarray] = {}
     for i, s in enumerate(shorts):
         for j, l in enumerate(longs):
-            if s >= l:
+            if not valid_fn(s, l):
                 continue
-            r = strategy_returns(win, s, l, mode, cost_rate)
+            r = strategy_returns(win, s, l, mode, cost_rate, signal=None if signal_fn is None else signal_fn(s, l))
             st = summarize(r, win)
             sharpe[i, j] = st["sharpe"]
             growth[i, j] = st["cagr"]

@@ -25,7 +25,8 @@ import numpy as np
 import pandas as pd
 
 from .costs import CostModel
-from .signals import ExecutionMode, crossover_signal, segment_positions, sma
+from .rules import Rule, rule_lines, rule_signal
+from .signals import ExecutionMode, segment_positions
 
 TRADING_DAYS_FALLBACK = 252
 
@@ -43,12 +44,17 @@ class BacktestConfig:
     earn_risk_free: bool = True
     start: Optional[date] = None
     end: Optional[date] = None
+    rule_kind: str = "sma_cross"
+    """Which rule to run (see :mod:`macross.rules`); ``short_window``/``long_window`` are its parameters."""
+    rsi_low: float = 30.0
+    rsi_high: float = 70.0
+
+    @property
+    def rule(self) -> Rule:
+        return Rule(self.rule_kind, self.short_window, self.long_window, self.rsi_low, self.rsi_high)
 
     def __post_init__(self) -> None:
-        if self.short_window < 1 or self.long_window < 2:
-            raise ValueError("Windows must be positive.")
-        if self.short_window >= self.long_window:
-            raise ValueError("Short window must be smaller than long window.")
+        self.rule.validate()
         if self.initial_capital <= 0:
             raise ValueError("Initial capital must be positive.")
         if self.monthly_contribution < 0:
@@ -311,8 +317,8 @@ class BacktestRun:
     config: BacktestConfig
     frame: pd.DataFrame
     signal: pd.Series
-    sma_short: pd.Series
-    sma_long: pd.Series
+    lines: list[tuple[str, pd.Series]]
+    """Indicator lines for the price chart (label, series), 0 to 2 of them."""
     start_pos: int
     end_pos: int
     strategy: SimResult
@@ -333,11 +339,12 @@ def resolve_window(
     end: Optional[date],
     min_days: int = MIN_TRADING_DAYS,
 ) -> tuple[int, int, list[str]]:
-    """Find integer start/end positions so the long SMA is valid on the start date.
+    """Find integer start/end positions so the rule's signal is valid on the start date.
 
-    History before ``start`` is used as SMA warm-up. If there is not enough
-    history, the start moves forward to the first day the long SMA exists and a
-    warning is returned. Raises ``ValueError`` when fewer than ``min_days``
+    ``long_window`` is the number of days of warm-up the rule needs. History
+    before ``start`` is used as warm-up. If there is not enough history, the
+    start moves forward to the first day the signal exists and a warning is
+    returned. Raises ``ValueError`` when fewer than ``min_days``
     trading days remain after warm-up.
     """
     warnings: list[str] = []
@@ -348,7 +355,7 @@ def resolve_window(
     if start_pos < first_valid:
         if start is not None:
             warnings.append(
-                f"Not enough history before {pd.Timestamp(start).date()} to warm up the {long_window}-day SMA; "
+                f"Not enough history before {pd.Timestamp(start).date()} for the rule's {long_window}-day warm-up; "
                 f"the backtest starts on {idx[first_valid].date()} instead."
             )
         start_pos = first_valid
@@ -393,9 +400,10 @@ def run_backtest(
             when ``prices`` are converted to dollars); defaults to ``prices``.
     """
     frame = prepare_frame(prices, rf_annual_pct)
-    start_pos, end_pos, warnings = resolve_window(frame, config.long_window, config.start, config.end, min_days)
+    rule = config.rule
+    start_pos, end_pos, warnings = resolve_window(frame, rule.warmup, config.start, config.end, min_days)
     src = frame["close"] if signal_close is None else signal_close.reindex(frame.index).ffill()
-    signal = crossover_signal(src, config.short_window, config.long_window)
+    signal = rule_signal(src, rule)
     a, b = window_positions(signal.to_numpy(), config.execution, start_pos)
     if ExecutionMode(config.execution) is ExecutionMode.NEXT_OPEN:
         invalid = int((~frame["open_valid"].iloc[start_pos : end_pos + 1]).sum())
@@ -420,8 +428,7 @@ def run_backtest(
         config=config,
         frame=frame,
         signal=signal,
-        sma_short=sma(src, config.short_window),
-        sma_long=sma(src, config.long_window),
+        lines=rule_lines(src, rule),
         start_pos=start_pos,
         end_pos=end_pos,
         strategy=strat,

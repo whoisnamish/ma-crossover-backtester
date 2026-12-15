@@ -96,3 +96,77 @@ def test_capital_below_one_rejected():
 def test_robustness_warms_up_the_users_long_window():
     d = client.get("/api/robustness", params={"short": 50, "long": 450}).json()
     assert "450 days" in " ".join(d["meta"]["warnings"])
+
+
+RULE_PARAMS = [
+    {"rule": "sma_cross", "short": 50, "long": 200},
+    {"rule": "ema_cross", "short": 12, "long": 26},
+    {"rule": "price_sma", "long": 200},
+    {"rule": "momentum", "long": 252},
+    {"rule": "breakout", "short": 20, "long": 55},
+    {"rule": "rsi", "short": 14, "long": 1, "rsi_low": 30, "rsi_high": 70},
+]
+
+
+def test_every_rule_backtests_and_reports_today():
+    for p in RULE_PARAMS:
+        r = client.get("/api/backtest", params={"ticker": "SPY", **p})
+        assert r.status_code == 200, (p, r.text)
+        d = r.json()
+        assert d["meta"]["rule"]["kind"] == p["rule"]
+        t = d["today"]
+        assert t["as_of"] >= d["meta"]["end"] and isinstance(t["in_market"], bool) and t["action"]
+        assert len(d["series"]["lines"]) <= 2
+        for line in d["series"]["lines"]:
+            assert len(line["values"]) == len(d["series"]["dates"])
+
+
+def test_meta_lists_every_rule_with_defaults():
+    rules = client.get("/api/meta").json()["rules"]
+    assert set(rules) == {p["rule"] for p in RULE_PARAMS}
+    assert rules["price_sma"]["defaults"]["long"] == 200
+
+
+def test_rule_parameter_errors_are_friendly():
+    r = client.get("/api/backtest", params={"rule": "breakout", "short": 55, "long": 20})
+    assert r.status_code == 422 and "exit period" in r.json()["detail"]
+    r = client.get("/api/backtest", params={"rule": "rsi", "rsi_low": 70, "rsi_high": 30})
+    assert r.status_code == 422 and "RSI" in r.json()["detail"]
+    assert client.get("/api/backtest", params={"rule": "martingale"}).status_code == 422
+
+
+def test_export_daily_and_trades_csv():
+    r = client.get("/api/export", params={"ticker": "SPY", "kind": "daily", "rule": "ema_cross", "short": 12, "long": 26})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert 'filename="SPY_EMA-12-26-crossover_' in r.headers["content-disposition"]
+    lines = r.text.strip().split("\n")
+    header = lines[0].split(",")
+    assert header[:2] == ["date", "price_USD"] and "EMA 12" in header and "strategy_value_USD" in header
+    assert len(lines) > 2000  # full daily resolution, not the downsampled chart
+    t = client.get("/api/export", params={"ticker": "SPY", "kind": "trades"})
+    assert t.status_code == 200 and t.text.startswith("entry_date,entry_price,exit_date")
+
+
+def test_export_compare_has_every_rule_and_buy_hold():
+    r = client.get("/api/export", params={"ticker": "SPY", "kind": "compare", "short": 20, "long": 100})
+    assert r.status_code == 200, r.text
+    rows = r.text.strip().split("\n")
+    body = "\n".join(rows[1:])
+    assert "(your settings)" in body and "Buy and hold" in body
+    assert len(rows) == 1 + 7 + 1  # header, your 20/100 + 6 defaults, buy and hold
+    starts = {row.split(",")[2] for row in rows[1:]}
+    assert len(starts) == 1  # every rule on the same dates
+
+
+def test_robustness_for_non_crossover_rules():
+    for p in ({"rule": "rsi", "short": 14}, {"rule": "price_sma", "long": 200}):
+        r = client.get("/api/robustness", params={"ticker": "SPY", **p})
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["meta"]["rule"]["kind"] == p["rule"]
+        assert d["sweep"]["stability"]["n_trials"] >= 5
+
+
+def test_sma_long_window_of_one_still_rejected():
+    r = client.get("/api/backtest", params={"rule": "sma_cross", "short": 1, "long": 1})
+    assert r.status_code == 422

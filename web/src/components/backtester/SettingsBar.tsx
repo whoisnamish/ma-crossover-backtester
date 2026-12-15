@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { DEFAULTS, PRESETS, isJapan, type PresetId, type Settings } from "@/lib/params";
-import type { ExecMode } from "@/lib/types";
+import { PRESETS, RULES, RULE_KINDS, isDefaultParams, isJapan, ruleLabel, withRule, type PresetId, type Settings } from "@/lib/params";
+import type { ExecMode, RuleKind } from "@/lib/types";
 import { Segmented, Sheet, Switch, useMedia } from "@/components/ui/Controls";
 import TickerSearch from "./TickerSearch";
 
@@ -64,25 +64,62 @@ export default function SettingsBar({
   const cur = jp && s.currency === "local" ? "¥" : "$";
   const execLabel = s.exec === "next_open" ? "next open" : s.exec === "next_close" ? "next close" : "LOOKAHEAD";
 
+  const rule = RULES[s.rule];
   const body = (
     <>
+      <div className="strategy-row">
+        <label className="field f-rule">
+          <span>Strategy</span>
+          <select value={s.rule} onChange={(e) => onChange(withRule(s, e.target.value as RuleKind))}>
+            {(["Trend following", "Mean reversion"] as const).map((fam) => (
+              <optgroup key={fam} label={fam}>
+                {RULE_KINDS.filter((k) => RULES[k].family === fam).map((k) => (
+                  <option key={k} value={k}>
+                    {RULES[k].name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        {rule.fields.map((f) => (
+          <label key={f.key} className="field f-num">
+            <span>{f.label}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={f.min}
+              max={f.max}
+              value={s[f.key]}
+              onChange={(e) => {
+                const x = Number(e.target.value);
+                set(f.key, f.key === "short" || f.key === "long" ? Math.round(x) : x);
+              }}
+            />
+          </label>
+        ))}
+        <p className="rule-summary">
+          {rule.summary}
+          {!isDefaultParams(s) && (
+            <>
+              {" "}
+              <button type="button" className="link-btn" onClick={() => onChange(withRule(s, s.rule))}>
+                Reset to {ruleLabel({ ...s, ...rule.defaults })}
+              </button>
+            </>
+          )}
+        </p>
+      </div>
+
       <div className="settings-row">
         <div className="field f-ticker">
           <span className="field-label">Stock, ETF or index</span>
           <TickerSearch value={s.ticker} onPick={pickTicker} />
         </div>
-        <label className="field f-num">
-          <span>Short SMA</span>
-          <input type="number" inputMode="numeric" min={1} max={400} value={s.short} onChange={(e) => set("short", Math.round(Number(e.target.value)))} />
-        </label>
-        <label className="field f-num">
-          <span>Long SMA</span>
-          <input type="number" inputMode="numeric" min={2} max={500} value={s.long} onChange={(e) => set("long", Math.round(Number(e.target.value)))} />
-        </label>
         <div className="field f-exec">
-          <span className="field-label">Execution after a crossover</span>
+          <span className="field-label">Execution after a signal</span>
           <Segmented<ExecMode>
-            label="Execution after a crossover"
+            label="Execution after a signal"
             value={s.exec}
             onChange={(v) => set("exec", v)}
             options={[
@@ -179,11 +216,6 @@ export default function SettingsBar({
           <Switch checked={s.rf} onChange={(v) => set("rf", v)} label="Cash earns the risk-free rate" />
           <Switch checked={s.currency === "usd"} disabled={!jp} hint={jp ? undefined : "Only for Japanese tickers"} onChange={(v) => set("currency", v ? "usd" : "local")} label="Show in USD" />
         </div>
-        {(s.short !== DEFAULTS.short || s.long !== DEFAULTS.long) && (
-          <button type="button" className="chip" onClick={() => onChange({ ...s, short: 50, long: 200 })}>
-            Reset to 50/200
-          </button>
-        )}
       </div>
       {error && (
         <p className="hint" role="alert" style={{ color: "#ff6961", paddingTop: 10 }}>
@@ -207,10 +239,10 @@ export default function SettingsBar({
         <>
           <div className="settings-mobile">
             <div>
-              <b>{s.ticker || "—"}</b> · SMA {s.short}/{s.long} · {execLabel} · {s.commission + s.slippage} bp
+              <b>{s.ticker || "—"}</b> · {ruleLabel(s)} · {execLabel} · {s.commission + s.slippage} bp
             </div>
             <button type="button" className="btn btn-ghost btn-sm" aria-expanded={open} onClick={() => setOpen(true)}>
-              Change stock
+              Change settings
             </button>
           </div>
           <Sheet open={open} onClose={() => setOpen(false)} title="Backtest settings">

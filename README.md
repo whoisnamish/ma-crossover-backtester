@@ -12,12 +12,14 @@ Built by Namish Oberoi. For learning only, not investment advice.
 
 ## The rule
 
-A moving average is the average price over the last N days. The app tracks two of them, a short one (50 days by default) and a long one (200 days).
+A moving average is the average price over the last N days. The main strategy tracks two of them, a short one (50 days by default) and a long one (200 days).
 
 - When the short average rises above the long one, buy.
 - When it drops below, sell and hold cash.
 
 You can change both numbers, pick almost any US ticker or Tokyo `.T` ticker, set trading costs, and compare the result with simply buying and holding.
+
+The backtester also runs five other rules for comparison: an EMA crossover, price above its 200-day average, 12-month momentum, a 55/20-day breakout, and RSI dip buying (the one rule that bets against trends). For any of them it shows whether the rule is invested at the latest close, and you can download the results as CSV, including one file that runs all six rules side by side.
 
 ![The backtester](docs/img/app-backtester.png)
 
@@ -98,7 +100,7 @@ Open http://localhost:3000.
 cd engine && pytest -q
 ```
 
-There are 100 tests. The two I care about most:
+There are 140 engine tests and 17 API tests. The two I care about most:
 
 - **A no-lookahead test.** It changes every price after a date and checks that nothing before that date changes.
 - **A backtest worked out by hand.** It's a 12-day example in [HAND_CALCULATION.md](engine/tests/fixtures/HAND_CALCULATION.md), and the engine has to match it exactly.

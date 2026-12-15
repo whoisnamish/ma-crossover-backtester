@@ -19,7 +19,7 @@ export default function BacktesterPage() {
           </h1>
         </div>
         <p className="app-head-note">
-          Pick a market, set the two averages and your costs, and run. New here? <Link href="/#how">See how it works</Link> or read the <Link href="/methodology#glossary">plain-English glossary</Link>.
+          Pick a market and one of six strategies, set your costs, and run. New here? <Link href="/#how">See how it works</Link> or read the <Link href="/methodology#glossary">plain-English glossary</Link>.
         </p>
       </header>
       <Suspense fallback={<div className="skeleton" style={{ height: 600 }} />}>

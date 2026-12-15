@@ -42,9 +42,61 @@ export default function Methodology() {
         <div className="prose">
           <Glossary />
 
-          <h2 id="strategy">Strategy</h2>
+          <h2 id="strategy">Strategies</h2>
           <p>
-            Long-only simple moving-average crossover. On each day the signal is <em>long</em> if the short SMA of the adjusted close is above the long SMA, otherwise <em>cash</em>. There is no shorting, no leverage and no partial positions: the account is either fully invested or fully in cash. Both averages need a full window of data, so the backtest starts on the first day the long SMA exists. Buy-and-hold starts on that same day, so both arms always cover the same period.
+            Every strategy is long-only: on each day it is either fully invested or fully in cash. There is no shorting, no leverage and no partial positions. The signal for a day uses closing prices up to and including that day only, then trades at the next open (see below). The backtest starts on the first day the signal can exist, and buy-and-hold starts on that same day, so both always cover the same period.
+          </p>
+          <table className="data">
+            <thead>
+              <tr>
+                <th scope="col">Strategy</th>
+                <th scope="col">Invested when</th>
+                <th scope="col">Default</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>SMA crossover</td>
+                <td>The short simple moving average of the close is above the long one.</td>
+                <td>50 / 200 days</td>
+              </tr>
+              <tr>
+                <td>EMA crossover</td>
+                <td>The same, with exponential averages (span N), which weight recent prices more and react sooner.</td>
+                <td>50 / 200 days</td>
+              </tr>
+              <tr>
+                <td>Price above average</td>
+                <td>The close is above its own simple moving average. The 200-day rule, close to Faber’s 10-month rule.</td>
+                <td>200 days</td>
+              </tr>
+              <tr>
+                <td>Momentum</td>
+                <td>The close is above the close N trading days earlier (time-series momentum).</td>
+                <td>252 days (1 year)</td>
+              </tr>
+              <tr>
+                <td>Breakout</td>
+                <td>Buys when the close beats the highest close of the previous N days; holds until the close falls below the lowest close of the previous M days. A Donchian channel on closes.</td>
+                <td>55-day entry, 20-day exit</td>
+              </tr>
+              <tr>
+                <td>RSI dip buying</td>
+                <td>Buys when Wilder’s RSI drops below the buy level; holds until it rises above the sell level. The only mean-reversion rule: it bets that falls bounce back.</td>
+                <td>14 days, 30 / 70</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Breakout and RSI use closing prices only, because daily highs and lows are unreliable in the older index data. The Research page studies only the 50/200 SMA crossover; the other rules are there to compare against it, not tuned results. Trying many rules on the same data raises the odds that one looks good by luck, which is why each backtest repeats the robustness checks and the deflated Sharpe ratio.
+          </p>
+
+          <h2 id="today">Signal today and exports</h2>
+          <p>
+            The backtester shows where the chosen rule stands at the latest close in the data, even if you picked an earlier end date. Prices are end of day from Yahoo Finance and can lag a day. It describes the rule’s state; it is not a recommendation.
+          </p>
+          <p>
+            Three CSV downloads come at full daily resolution (the charts thin long histories): every day of the backtest with price, indicator lines, signal, position, both account values and drawdowns; the trade list; and all six rules at their default settings, plus yours, run on the same dates, costs and cash flows next to buy-and-hold. In that comparison every rule starts after the longest warm-up of any of them, so the rows are directly comparable.
           </p>
 
           <h2 id="timing">Execution timing</h2>

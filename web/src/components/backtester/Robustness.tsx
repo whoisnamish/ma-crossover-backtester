@@ -12,7 +12,7 @@ export default function Robustness({ r, state, error, base }: { r: RobustnessRes
       <div className="section-head">
         <h2 id="rob-h">Is this result robust, or lucky?</h2>
         <p className="hint" style={{ maxWidth: "70ch" }}>
-          Three checks on {base.meta.ticker} with honest execution: how much trading cost the strategy can absorb, whether {cfg.short}/{cfg.long} sits in a stable region of nearby settings, and whether random timing with the same exposure does just as well.
+          Three checks on {base.meta.ticker} with honest execution: how much trading cost the strategy can absorb, whether your setting sits in a stable region of nearby settings, and whether random timing with the same exposure does just as well.
         </p>
       </div>
       {state === "loading" && !r && (
@@ -29,12 +29,20 @@ export default function Robustness({ r, state, error, base }: { r: RobustnessRes
           </div>
         </div>
       )}
-      {r && <Body r={r} cfg={cfg} />}
+      {r && <Body r={r} cfg={cfg} label={base.meta.rule.label} />}
     </section>
   );
 }
 
-function Body({ r, cfg }: { r: RobustnessResponse; cfg: BacktestResponse["meta"]["config"] }) {
+/** How one heatmap cell reads in prose, e.g. "50/200", "150 days" or "period 14, buy below 25". */
+function cellText(kind: string, a: number, b: number): string {
+  if (kind === "price_sma" || kind === "momentum") return `${b} days`;
+  if (kind === "breakout") return `${b}/${a} days`;
+  if (kind === "rsi") return `period ${a}, buy below ${b}`;
+  return `${a}/${b}`;
+}
+
+function Body({ r, cfg, label }: { r: RobustnessResponse; cfg: BacktestResponse["meta"]["config"]; label: string }) {
   const be = r.costs.breakeven_bps_cagr;
   const beNum = typeof be === "number" ? be : null;
   const perSide = cfg.commission_bps + cfg.slippage_bps;
@@ -46,8 +54,9 @@ function Body({ r, cfg }: { r: RobustnessResponse; cfg: BacktestResponse["meta"]
         : `stops beating buy-and-hold above ${num(beNum, 0)} bp per side`;
   const st = r.sweep.stability;
   const mc = r.monte_carlo;
-  const shortIdx = r.sweep.shorts;
-  const longIdx = r.sweep.longs;
+  const sw = r.sweep;
+  const kind = cfg.rule;
+  const single = sw.rows.length === 1;
   const window = `${r.meta.start} to ${r.meta.end}`;
   const stableWord = st.percentile >= 0.75 ? "in the top quarter" : st.percentile >= 0.5 ? "above the median" : st.percentile >= 0.25 ? "below the median" : "in the bottom quarter";
   return (
@@ -55,10 +64,10 @@ function Body({ r, cfg }: { r: RobustnessResponse; cfg: BacktestResponse["meta"]
       <div className="exhibit-grid">
         <Exhibit
           n={5}
-          title={<>On CAGR, the crossover {beText}</>}
+          title={<>On CAGR, the strategy {beText}</>}
           legend={
             <>
-              <Key color="#6599ff" label="SMA strategy" />
+              <Key color="#6599ff" label="Strategy" />
               <Key color="#b0cac1" label="Buy & hold" dash />
             </>
           }
@@ -85,25 +94,25 @@ function Body({ r, cfg }: { r: RobustnessResponse; cfg: BacktestResponse["meta"]
           n={6}
           title={
             <>
-              Sharpe across {st.n_trials} window pairs: {cfg.short}/{cfg.long} ranks {stableWord} ({pct(st.percentile, 0)} percentile)
+              Sharpe across {st.n_trials} nearby settings: {label} ranks {stableWord} ({pct(st.percentile, 0)} percentile)
             </>
           }
           source={
             <>
-              Neighbouring settings average {num(st.neighbour_mean)} vs {num(st.value)} for yours. Best in grid: {st.best.short}/{st.best.long} at {num(st.best.sharpe)}, but picking the best of {st.n_trials} tries is itself a source of luck.
+              Neighbouring settings average {num(st.neighbour_mean)} vs {num(st.value)} for yours. Best in grid: {cellText(kind, st.best.short, st.best.long)} at {num(st.best.sharpe)}, but picking the best of {st.n_trials} tries is itself a source of luck.
             </>
           }
         >
           <Heatmap
-            ariaLabel="Sharpe ratio by short and long window"
-            rows={shortIdx}
-            cols={longIdx}
-            values={r.sweep.sharpe}
-            highlight={[cfg.short, cfg.long]}
+            ariaLabel={`Sharpe ratio by ${single ? sw.col_label.toLowerCase() : `${sw.row_label.toLowerCase()} and ${sw.col_label.toLowerCase()}`}`}
+            rows={sw.rows}
+            cols={sw.cols}
+            values={sw.sharpe}
+            highlight={sw.cell}
             best={[st.best.short, st.best.long]}
             format={(v) => v.toFixed(2)}
-            rowLabel="Short"
-            colLabel="Long"
+            rowLabel={sw.row_label}
+            colLabel={sw.col_label}
           />
         </Exhibit>
 
@@ -125,7 +134,7 @@ function Body({ r, cfg }: { r: RobustnessResponse; cfg: BacktestResponse["meta"]
             counts={mc.sharpe_hist.counts}
             edges={mc.sharpe_hist.edges}
             marker={mc.actual.sharpe}
-            markerLabel={`${cfg.short}/${cfg.long}: ${num(mc.actual.sharpe)}`}
+            markerLabel={`${label}: ${num(mc.actual.sharpe)}`}
             format={(v) => v.toFixed(2)}
           />
           <p className="hint" style={{ marginTop: 8 }}>

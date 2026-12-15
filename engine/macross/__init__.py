@@ -7,6 +7,7 @@ Pure Python (pandas/numpy). No web code lives here; the FastAPI service in
 from .backtest import BacktestConfig, BacktestRun, SimResult, fast_returns, prepare_frame, run_backtest, simulate, window_positions
 from .costs import COST_PRESETS, CostModel, preset
 from .metrics import Metrics, compute_metrics, xirr
+from .rules import RULE_INFO, RULE_KINDS, Rule, rule_lines, rule_signal
 from .signals import ExecutionMode, crossover_signal, segment_positions, sma
 
 __all__ = [
@@ -28,6 +29,11 @@ __all__ = [
     "crossover_signal",
     "segment_positions",
     "sma",
+    "RULE_INFO",
+    "RULE_KINDS",
+    "Rule",
+    "rule_lines",
+    "rule_signal",
 ]
 
 __version__ = "1.0.0"

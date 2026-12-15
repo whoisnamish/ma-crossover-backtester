@@ -1,4 +1,26 @@
 export type ExecMode = "next_open" | "next_close" | "lookahead";
+export type RuleKind = "sma_cross" | "ema_cross" | "price_sma" | "momentum" | "breakout" | "rsi";
+
+export interface RuleMeta {
+  kind: RuleKind;
+  label: string;
+  describe: string;
+  name: string;
+  family: string;
+  summary: string;
+  params: Record<string, number>;
+}
+
+export interface Today {
+  as_of: string;
+  in_market: boolean;
+  since: string | null;
+  days: number | null;
+  price: number | null;
+  action: string;
+  indicator: { label: string; value: number | null; kind: "pct" | "level" } | null;
+  lines: { label: string; value: number | null }[];
+}
 
 export interface Metrics {
   cumulative_return: number;
@@ -49,14 +71,15 @@ export interface BacktestResponse {
     trading_days: number;
     periods_per_year: number;
     warnings: string[];
-    config: { short: number; long: number; execution: ExecMode; commission_bps: number; slippage_bps: number; capital: number; monthly: number; risk_free: boolean };
+    rule: RuleMeta;
+    config: { rule: RuleKind; rsi_low: number; rsi_high: number; short: number; long: number; execution: ExecMode; commission_bps: number; slippage_bps: number; capital: number; monthly: number; risk_free: boolean };
   };
+  today: Today;
   metrics: { strategy: Metrics; buy_hold: Metrics };
   series: {
     dates: string[];
     close: (number | null)[];
-    sma_short: (number | null)[];
-    sma_long: (number | null)[];
+    lines: { label: string; values: (number | null)[] }[];
     value_strategy: number[];
     value_buy_hold: number[];
     growth_strategy: number[];
@@ -81,15 +104,18 @@ export interface Summary {
 }
 
 export interface RobustnessResponse {
-  meta: { ticker: string; start: string; end: string; warnings: string[] };
+  meta: { ticker: string; start: string; end: string; warnings: string[]; rule: RuleMeta };
   costs: {
     rows: { bps: number; strategy_cagr: number; strategy_sharpe: number; bh_cagr: number; bh_sharpe: number }[];
     breakeven_bps_cagr: number | string | null;
     breakeven_bps_sharpe: number | string | null;
   };
   sweep: {
-    shorts: number[];
-    longs: number[];
+    rows: number[];
+    cols: number[];
+    row_label: string;
+    col_label: string;
+    cell: [number, number];
     sharpe: (number | null)[][];
     cagr: (number | null)[][];
     stability: { value: number; percentile: number; neighbour_mean: number; neighbour_min: number; grid_median: number; best: { short: number; long: number; sharpe: number }; n_trials: number };

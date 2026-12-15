@@ -8,6 +8,8 @@ import { Bars } from "@/components/charts/Svg";
 import { int, longDate, money, num, pct, pp } from "@/lib/format";
 import { verdict } from "@/lib/verdict";
 import { Reveal } from "@/components/ui/Controls";
+import { API_URL } from "@/lib/api";
+import { exportQuery, type Settings } from "@/lib/params";
 import type { BacktestResponse, Metrics } from "@/lib/types";
 
 const EXEC_TEXT: Record<string, string> = {
@@ -16,7 +18,7 @@ const EXEC_TEXT: Record<string, string> = {
   lookahead: "WRONG: signal and fill on the same close (lookahead)",
 };
 
-export default function Results({ r }: { r: BacktestResponse }) {
+export default function Results({ r, ran }: { r: BacktestResponse; ran: Settings }) {
   const { meta, metrics, series } = r;
   const s = metrics.strategy;
   const b = metrics.buy_hold;
@@ -38,14 +40,13 @@ export default function Results({ r }: { r: BacktestResponse }) {
   const priceSeries = useMemo(
     () => [
       { label: "Adj. close", values: series.close, color: "#b0cac1", width: 1.1 },
-      { label: `SMA ${cfg.short}`, values: series.sma_short, color: "#ff9900", width: 1.6 },
-      { label: `SMA ${cfg.long}`, values: series.sma_long, color: "#63e6e2", width: 1.6 },
+      ...series.lines.map((l, i) => ({ label: l.label, values: l.values, color: LINE_COLORS[i], width: 1.6 })),
     ],
-    [series, cfg.short, cfg.long]
+    [series]
   );
   const valueSeries = useMemo(() => {
     const out = [
-      { label: "SMA strategy", values: series.value_strategy, color: "#6599ff", width: 2 },
+      { label: "Strategy", values: series.value_strategy, color: "#6599ff", width: 2 },
       { label: "Buy & hold", values: series.value_buy_hold, color: "#b0cac1", width: 1.5 },
     ];
     if (monthly) out.push({ label: "Cash put in", values: series.invested, color: "#83afa0", width: 1.2, dash: [5, 4] } as (typeof out)[number]);
@@ -53,7 +54,7 @@ export default function Results({ r }: { r: BacktestResponse }) {
   }, [series, monthly]);
   const ddSeries = useMemo(
     () => [
-      { label: "SMA strategy", values: series.drawdown_strategy, color: "#6599ff", width: 1.6, fill: "rgba(101, 153, 255,0.18)" },
+      { label: "Strategy", values: series.drawdown_strategy, color: "#6599ff", width: 1.6, fill: "rgba(101, 153, 255,0.18)" },
       { label: "Buy & hold", values: series.drawdown_buy_hold, color: "#b0cac1", width: 1.2 },
     ],
     [series]
@@ -75,11 +76,13 @@ export default function Results({ r }: { r: BacktestResponse }) {
         </div>
       )}
 
+      <TodayPanel r={r} ran={ran} />
+
       <section className="bt-top" aria-label="Summary and price chart">
         <Reveal className="summary panel">
           <div className={`verdict tone-${v.tone}`}>{v.label}</div>
           <h2>
-            {meta.ticker}: SMA {cfg.short}/{cfg.long} crossover
+            {meta.ticker}: {meta.rule.label}
           </h2>
           <p className="hint" style={{ marginTop: 4 }}>
             {longDate(meta.start)} – {longDate(meta.end)} · {ccy}
@@ -120,6 +123,10 @@ export default function Results({ r }: { r: BacktestResponse }) {
           </p>
           <dl className="margin-notes">
             <div>
+              <dt>Rule</dt>
+              <dd>{meta.rule.describe}</dd>
+            </div>
+            <div>
               <dt>Execution</dt>
               <dd className={wrong ? "neg" : ""}>{EXEC_TEXT[cfg.execution]}.</dd>
             </div>
@@ -140,14 +147,15 @@ export default function Results({ r }: { r: BacktestResponse }) {
           n={1}
           title={
             <>
-              {meta.ticker} with its {cfg.short}- and {cfg.long}-day averages: invested {pct(s.time_in_market, 0)} of the time across {s.trades} trade{s.trades === 1 ? "" : "s"}
+              {meta.ticker}{series.lines.length ? ` with its ${series.lines.map((l) => l.label).join(" and ")}` : ""}: invested {pct(s.time_in_market, 0)} of the time across {s.trades} trade{s.trades === 1 ? "" : "s"}
             </>
           }
           legend={
             <>
               <Key color="#b0cac1" label="Adjusted close" />
-              <Key color="#ff9900" label={`SMA ${cfg.short}`} />
-              <Key color="#63e6e2" label={`SMA ${cfg.long}`} />
+              {series.lines.map((l, i) => (
+                <Key key={l.label} color={LINE_COLORS[i]} label={l.label} />
+              ))}
               <Key color="rgba(101, 153, 255,0.35)" label="In the market" kind="band" />
               <Key color="" label="Buy" kind="buy" />
               <Key color="" label="Sell" kind="sell" />
@@ -167,7 +175,7 @@ export default function Results({ r }: { r: BacktestResponse }) {
             yFormat={priceFmt}
             markers={r.markers}
             bands={series.position}
-            ariaLabel={`Price of ${meta.ticker} with moving averages and trade markers`}
+            ariaLabel={`Price of ${meta.ticker} with ${meta.rule.name} lines and trade markers`}
           />
         </Exhibit>
       </section>
@@ -180,13 +188,13 @@ export default function Results({ r }: { r: BacktestResponse }) {
               <>Account value with {money(cfg.monthly, ccy)} a month: {money(s.final_value, ccy, true)} vs {money(b.final_value, ccy, true)}</>
             ) : (
               <>
-                Growth of {money(cfg.capital, ccy)}: {money(s.final_value, ccy, true)} with the crossover, {money(b.final_value, ccy, true)} holding
+                Growth of {money(cfg.capital, ccy)}: {money(s.final_value, ccy, true)} with the strategy, {money(b.final_value, ccy, true)} holding
               </>
             )
           }
           legend={
             <>
-              <Key color="#6599ff" label="SMA strategy" />
+              <Key color="#6599ff" label="Strategy" />
               <Key color="#b0cac1" label="Buy & hold" />
               {monthly && <Key color="#83afa0" label="Cash put in" dash />}
             </>
@@ -200,12 +208,12 @@ export default function Results({ r }: { r: BacktestResponse }) {
           n={3}
           title={
             <>
-              Worst drawdown {pct(s.max_drawdown, 0)} for the crossover vs {pct(b.max_drawdown, 0)} for buy-and-hold
+              Worst drawdown {pct(s.max_drawdown, 0)} for the strategy vs {pct(b.max_drawdown, 0)} for buy-and-hold
             </>
           }
           legend={
             <>
-              <Key color="#6599ff" label="SMA strategy" />
+              <Key color="#6599ff" label="Strategy" />
               <Key color="#b0cac1" label="Buy & hold" />
             </>
           }
@@ -243,6 +251,75 @@ export default function Results({ r }: { r: BacktestResponse }) {
 
       <FullStats r={r} />
     </>
+  );
+}
+
+const LINE_COLORS = ["#ff9900", "#63e6e2"];
+
+/** Where the rule stands at the latest close, plus CSV downloads. */
+function TodayPanel({ r, ran }: { r: BacktestResponse; ran: Settings }) {
+  const t = r.today;
+  const ccy = r.meta.currency;
+  const ind = t.indicator;
+  const indText = ind && ind.value !== null ? (ind.kind === "pct" ? `${ind.value >= 0 ? "+" : ""}${pct(ind.value, 1)}` : num(ind.value, 1)) : null;
+  const pastEnd = t.as_of > r.meta.end;
+  const dl = (kind: "daily" | "trades" | "compare") => `${API_URL}/api/export?${exportQuery(ran, kind)}`;
+  return (
+    <section className={`today panel ${t.in_market ? "is-in" : "is-out"}`} aria-labelledby="today-h">
+      <div className="today-main">
+        <p className="mono-label" id="today-h">
+          Signal at the latest close · {longDate(t.as_of)}
+        </p>
+        <p className="today-state">
+          <span className="today-dot" aria-hidden />
+          {r.meta.ticker} is {t.in_market ? "invested" : "in cash"}
+          {t.days !== null && t.since && (
+            <span className="today-since">
+              {" "}
+              for {int(t.days)} trading day{t.days === 1 ? "" : "s"}
+            </span>
+          )}
+        </p>
+        <p className="today-action">{t.action}</p>
+        <dl className="today-facts">
+          {t.price !== null && (
+            <div>
+              <dt>Close</dt>
+              <dd>{money(t.price, ccy === "USD" && r.meta.local_currency === "JPY" ? "JPY" : ccy)}</dd>
+            </div>
+          )}
+          {ind && indText && (
+            <div>
+              <dt>{ind.label}</dt>
+              <dd>{indText}</dd>
+            </div>
+          )}
+          {t.lines.map((l) =>
+            l.value === null ? null : (
+              <div key={l.label}>
+                <dt>{l.label}</dt>
+                <dd>{Math.round(l.value * 100) / 100}</dd>
+              </div>
+            )
+          )}
+        </dl>
+        <p className="hint" style={{ marginTop: 8 }}>
+          {pastEnd ? `Uses all data up to ${longDate(t.as_of)}, past the end date you chose. ` : ""}A rule’s state, not a recommendation. Data is end of day and can lag a day.
+        </p>
+      </div>
+      <div className="today-export">
+        <p className="mono-label">Download CSV</p>
+        <a className="btn btn-ghost btn-sm" href={dl("daily")} download>
+          Every day of this backtest
+        </a>
+        <a className="btn btn-ghost btn-sm" href={dl("trades")} download>
+          Trade list
+        </a>
+        <a className="btn btn-ghost btn-sm" href={dl("compare")} download>
+          All 6 strategies compared
+        </a>
+      </div>
+    </section>
   );
 }
 

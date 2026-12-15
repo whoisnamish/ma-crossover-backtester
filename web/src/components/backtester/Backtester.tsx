@@ -16,6 +16,7 @@ export default function Backtester() {
   const [settings, setSettings] = useState<Settings>(() => fromQuery(new URLSearchParams(params.toString())));
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [result, setResult] = useState<BacktestResponse | null>(null);
+  const [ran, setRan] = useState<Settings>(settings); // the settings behind `result`, for exports
   const [robust, setRobust] = useState<RobustnessResponse | null>(null);
   const [robustState, setRobustState] = useState<"idle" | "loading" | "error">("idle");
   const [robustError, setRobustError] = useState<string>("");
@@ -41,6 +42,7 @@ export default function Backtester() {
       });
       if (ctrl.signal.aborted) return;
       setResult(data);
+      setRan(s);
       setStatus({ kind: "done" });
       setRobustState("loading");
       try {
@@ -110,7 +112,7 @@ export default function Backtester() {
       {result ? (
         // dimmed while a new run loads, or when the latest run failed (these results are from an earlier run)
         <div style={{ opacity: busy || status.kind === "error" ? 0.55 : 1, transition: "opacity 200ms ease-out" }} aria-busy={busy}>
-          <Results r={result} />
+          <Results r={result} ran={ran} />
           <Robustness r={robust} state={robustState} error={robustError} base={result} />
         </div>
       ) : (

@@ -33,7 +33,7 @@ export function verdict(s: Metrics, b: Metrics): Verdict {
     tone = "mixed";
   }
   const sentence =
-    `Over ${years(s.years)}, the crossover compounded at ${pct(s.cagr)} a year against ${pct(b.cagr)} for buy-and-hold, ` +
+    `Over ${years(s.years)}, the strategy compounded at ${pct(s.cagr)} a year against ${pct(b.cagr)} for buy-and-hold, ` +
     `with a worst drawdown of ${pct(s.max_drawdown, 0)} versus ${pct(b.max_drawdown, 0)}.`;
   return { label, tone, sentence };
 }
