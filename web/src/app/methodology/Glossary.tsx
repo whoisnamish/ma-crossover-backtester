@@ -1,3 +1,4 @@
+import { Panel } from "@/components/ui/Glass";
 /** Plain-English definitions of every term the site uses, grouped by where you meet them. */
 
 type Term = { term: string; plain: string; eg?: string };
@@ -79,6 +80,7 @@ export default function Glossary() {
       {GROUPS.map((g) => (
         <section key={g.title} className="glossary-group">
           <h3>{g.title}</h3>
+          <Panel className="glossary-card">
           <dl className="glossary">
             {g.terms.map((t) => (
               <div key={t.term} id={`term-${t.term.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`}>
@@ -90,6 +92,7 @@ export default function Glossary() {
               </div>
             ))}
           </dl>
+          </Panel>
         </section>
       ))}
     </>

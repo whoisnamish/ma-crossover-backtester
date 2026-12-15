@@ -10,6 +10,7 @@ import { verdict } from "@/lib/verdict";
 import { Reveal } from "@/components/ui/Controls";
 import { API_URL } from "@/lib/api";
 import { exportQuery, type Settings } from "@/lib/params";
+import { GlassButton, GlassMenu, Panel } from "@/components/ui/Glass";
 import type { BacktestResponse, Metrics } from "@/lib/types";
 
 const EXEC_TEXT: Record<string, string> = {
@@ -79,7 +80,8 @@ export default function Results({ r, ran }: { r: BacktestResponse; ran: Settings
       <TodayPanel r={r} ran={ran} />
 
       <section className="bt-top" aria-label="Summary and price chart">
-        <Reveal className="summary panel">
+        <Reveal className="summary-wrap">
+        <Panel className="summary panel">
           <div className={`verdict tone-${v.tone}`}>{v.label}</div>
           <h2>
             {meta.ticker}: {meta.rule.label}
@@ -141,6 +143,7 @@ export default function Results({ r, ran }: { r: BacktestResponse; ran: Settings
               <dd>{cfg.risk_free ? (meta.currency === "USD" ? "Earns the 3-month T-bill rate when out of the market." : "Earns the Bank of Japan short rate when out of the market.") : "Earns nothing when out of the market."}</dd>
             </div>
           </dl>
+        </Panel>
         </Reveal>
 
         <Exhibit
@@ -256,6 +259,14 @@ export default function Results({ r, ran }: { r: BacktestResponse; ran: Settings
 
 const LINE_COLORS = ["#ff9900", "#63e6e2"];
 
+function DownloadIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+      <path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /** Where the rule stands at the latest close, plus CSV downloads. */
 function TodayPanel({ r, ran }: { r: BacktestResponse; ran: Settings }) {
   const t = r.today;
@@ -265,7 +276,7 @@ function TodayPanel({ r, ran }: { r: BacktestResponse; ran: Settings }) {
   const pastEnd = t.as_of > r.meta.end;
   const dl = (kind: "daily" | "trades" | "compare") => `${API_URL}/api/export?${exportQuery(ran, kind)}`;
   return (
-    <section className={`today panel ${t.in_market ? "is-in" : "is-out"}`} aria-labelledby="today-h">
+    <Panel className={`today panel ${t.in_market ? "is-in" : "is-out"}`} role="region" aria-labelledby="today-h">
       <div className="today-main">
         <p className="mono-label" id="today-h">
           Signal at the latest close · {longDate(t.as_of)}
@@ -308,18 +319,23 @@ function TodayPanel({ r, ran }: { r: BacktestResponse; ran: Settings }) {
         </p>
       </div>
       <div className="today-export">
-        <p className="mono-label">Download CSV</p>
-        <a className="btn btn-ghost btn-sm" href={dl("daily")} download>
-          Every day of this backtest
-        </a>
-        <a className="btn btn-ghost btn-sm" href={dl("trades")} download>
-          Trade list
-        </a>
-        <a className="btn btn-ghost btn-sm" href={dl("compare")} download>
-          All 6 strategies compared
-        </a>
+        <p className="mono-label">Export</p>
+        <GlassMenu
+          label={
+            <>
+              Download CSV <DownloadIcon />
+            </>
+          }
+          size="md"
+          items={[
+            { label: "Every day of this backtest", href: dl("daily"), download: true },
+            { label: "Trade list", href: dl("trades"), download: true },
+            "separator",
+            { label: "All 6 strategies compared", href: dl("compare"), download: true },
+          ]}
+        />
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -387,7 +403,7 @@ function FullStats({ r }: { r: BacktestResponse }) {
   const trades = [...r.trades].reverse();
   return (
     <section className="stats-grid" aria-label="Detailed statistics">
-      <div>
+      <Panel>
         <h2 className="section-h">Full statistics</h2>
         <div className="table-wrap">
           <table className="data">
@@ -428,9 +444,9 @@ function FullStats({ r }: { r: BacktestResponse }) {
         <p className="hint" style={{ marginTop: 8 }}>
           Return-based ratios use time-weighted daily returns, so monthly deposits do not distort them. {monthly ? "IRR measures what your actual deposits earned." : ""}
         </p>
-      </div>
+      </Panel>
 
-      <div>
+      <Panel>
         <h2 className="section-h">Calendar-year returns</h2>
         <div className="table-wrap" style={{ maxHeight: 520, overflowY: "auto" }}>
           <table className="data">
@@ -457,17 +473,17 @@ function FullStats({ r }: { r: BacktestResponse }) {
             </tbody>
           </table>
         </div>
-      </div>
+      </Panel>
 
-      <div style={{ gridColumn: "1 / -1" }}>
+      <Panel style={{ gridColumn: "1 / -1" }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 16, flexWrap: "wrap" }}>
           <h2 className="section-h">Trade log</h2>
           <span className="hint">
             {r.trades.length} trades · win rate {pct(s.win_rate, 0)} · average hold {int(s.avg_holding_days)} trading days
           </span>
-          <button className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }} aria-expanded={showTrades} onClick={() => setShowTrades(!showTrades)}>
+          <GlassButton size="sm" className="ml-auto" aria-expanded={showTrades} onClick={() => setShowTrades(!showTrades)}>
             {showTrades ? "Hide trades" : "Show all trades"}
-          </button>
+          </GlassButton>
         </div>
         {showTrades && (
           <div className="table-wrap" style={{ marginTop: 8 }}>
@@ -498,7 +514,7 @@ function FullStats({ r }: { r: BacktestResponse }) {
             <p className="hint" style={{ marginTop: 6 }}>Prices are adjusted closes/opens in {ccy}, so older prices sit below what was quoted at the time.</p>
           </div>
         )}
-      </div>
+      </Panel>
     </section>
   );
 }

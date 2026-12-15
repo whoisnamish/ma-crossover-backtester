@@ -1,0 +1,17 @@
+/* Tailwind utilities only (no preflight reset), so the site's own design in
+   globals.css is unchanged. Needed by the Liquid Glass components. */
+@layer base, theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../components/liquid-glass";
+@source "../components";
+@source "../app";
+
+/* The site is dark only: Tailwind's dark: styles always apply (not the visitor's OS setting). */
+@custom-variant dark (&:where(html, html *));
+
+/* The one piece of Tailwind's reset the glass needs: buttons without the browser's grey face.
+   In the lowest layer, so every class on the site and in the components still wins. */
+@layer base {
+  button { background-color: transparent; border: 0; font: inherit; color: inherit; }
+}

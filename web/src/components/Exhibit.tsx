@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
+import { Panel } from "@/components/ui/Glass";
 
 /**
  * The product's signature: every chart is a numbered Exhibit whose title states
@@ -26,7 +27,7 @@ export default function Exhibit({
 }) {
   return (
     <motion.figure
-      className={`exhibit ${className ?? ""}`}
+      className={`exhibit-wrap ${className ?? ""}`}
       id={id}
       style={{ margin: 0 }}
       initial={{ opacity: 0, y: 16 }}
@@ -34,6 +35,7 @@ export default function Exhibit({
       viewport={{ once: true, margin: "0px 0px -40px 0px" }}
       transition={{ type: "spring", bounce: 0, duration: 0.5, delay: ((Number(n) || 1) - 1) % 3 * 0.06 }}
     >
+      <Panel className="exhibit">
       <figcaption className="exhibit-title">
         <span className="num">Chart {n}</span>
         {title}
@@ -41,6 +43,7 @@ export default function Exhibit({
       {legend && <div className="legend">{legend}</div>}
       <div className="exhibit-body">{children}</div>
       {source && <div className="exhibit-source">{source}</div>}
+      </Panel>
     </motion.figure>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { SPRING } from "@/components/ui/Controls";
+import { GlassButton, GlassMenu } from "@/components/ui/Glass";
 
 const LINKS = [
   { href: "/", label: "Overview" },
@@ -27,13 +28,8 @@ export function Logo({ size = 16 }: { size?: number }) {
 /** Transparent over the page top, frosted once content scrolls under it (after Rewind's header). */
 export default function Masthead() {
   const path = usePathname();
+  const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [lastPath, setLastPath] = useState(path);
-  if (path !== lastPath) {
-    setLastPath(path);
-    setOpen(false);
-  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -41,18 +37,12 @@ export default function Masthead() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
 
   const active = (href: string) => (href === "/" ? path === "/" : !href.includes("#") && path.startsWith(href));
   const onApp = path.startsWith("/backtester");
 
   return (
-    <header className={`site-header ${scrolled ? "is-scrolled" : ""} ${open ? "is-open" : ""}`}>
+    <header className={`site-header ${scrolled ? "is-scrolled" : ""} `}>
       <div className="site-header-inner">
         <Link href="/" className="brand" aria-label="MA Backtester, home">
           <span className="brand-mark">
@@ -71,30 +61,26 @@ export default function Masthead() {
             );
           })}
         </nav>
-        <Link href="/backtester" className={`btn ${onApp ? "btn-dark" : "btn-light"} btn-sm nav-cta`} aria-current={onApp ? "page" : undefined}>
+        <GlassButton href="/backtester" tone={onApp ? "ghost" : "primary"} size="sm" className="nav-cta" aria-current={onApp ? "page" : undefined}>
           {onApp ? "Backtester" : "Launch backtester"}
           <Arrow />
-        </Link>
-        <button type="button" className="menu-btn" aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)}>
-          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
-            {open ? (
-              <path d="M5 5l10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            ) : (
-              <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            )}
-          </svg>
-        </button>
+        </GlassButton>
+        <div className="menu-btn-wrap">
+          <GlassMenu
+            ariaLabel="Open menu"
+            label={
+              <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden>
+                <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            }
+            items={[
+              ...LINKS.map((l) => ({ label: active(l.href) ? <b>{l.label}</b> : l.label, onSelect: () => router.push(l.href) })),
+              "separator" as const,
+              { label: "Launch backtester →", onSelect: () => router.push("/backtester") },
+            ]}
+          />
+        </div>
       </div>
-      <nav id="mobile-nav" className="mobile-nav" hidden={!open} aria-label="Main">
-        {LINKS.map((l) => (
-          <Link key={l.href} href={l.href} aria-current={active(l.href) ? "page" : undefined} onClick={() => setOpen(false)}>
-            {l.label}
-          </Link>
-        ))}
-        <Link href="/backtester" className="btn btn-light" onClick={() => setOpen(false)}>
-          Launch backtester <Arrow />
-        </Link>
-      </nav>
     </header>
   );
 }

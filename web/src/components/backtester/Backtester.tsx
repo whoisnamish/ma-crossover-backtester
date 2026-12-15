@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import SettingsBar from "./SettingsBar";
+import { GlassButton } from "@/components/ui/Glass";
 import Results from "./Results";
 import Robustness from "./Robustness";
 import { ApiError, getJSON, wakeApi } from "@/lib/api";
@@ -45,18 +46,21 @@ export default function Backtester() {
       setRan(s);
       setStatus({ kind: "done" });
       setRobustState("loading");
-      try {
-        const rb = await getJSON<RobustnessResponse>(`/api/robustness?${apiQuery(s, true)}`, { signal: ctrl.signal });
-        if (!ctrl.signal.aborted) {
-          setRobust(rb);
-          setRobustState("idle");
+      // robustness loads in the background: the run counts as done once the main result is in
+      void (async () => {
+        try {
+          const rb = await getJSON<RobustnessResponse>(`/api/robustness?${apiQuery(s, true)}`, { signal: ctrl.signal });
+          if (!ctrl.signal.aborted) {
+            setRobust(rb);
+            setRobustState("idle");
+          }
+        } catch (e) {
+          if (!ctrl.signal.aborted) {
+            setRobustState("error");
+            setRobustError(e instanceof ApiError ? e.message : "Robustness studies failed to load.");
+          }
         }
-      } catch (e) {
-        if (!ctrl.signal.aborted) {
-          setRobustState("error");
-          setRobustError(e instanceof ApiError ? e.message : "Robustness studies failed to load.");
-        }
-      }
+      })();
     } catch (e) {
       if (ctrl.signal.aborted) return;
       setStatus({ kind: "error", message: e instanceof ApiError ? e.message : "Something went wrong. Please try again." });
@@ -103,9 +107,9 @@ export default function Backtester() {
           <div style={{ flex: 1 }}>
             <strong>That backtest didn’t run.</strong> {status.message}
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={() => run(settings)}>
+          <GlassButton size="sm" onClick={() => run(settings)}>
             Try again
-          </button>
+          </GlassButton>
         </div>
       )}
 

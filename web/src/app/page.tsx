@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GlassButton } from "@/components/ui/Glass";
 import { Arrow, Logo } from "@/components/Masthead";
 import HeroChart from "@/components/landing/HeroChart";
 import InView from "@/components/landing/InView";
@@ -50,12 +51,12 @@ export default function Home() {
             A quantitative research platform for exploring moving-average crossover strategies, analysing historical market performance, and evaluating systematic trading signals across different market conditions.
           </p>
           <div className="hero-ctas rise" style={{ animationDelay: "240ms" }}>
-            <Link href="/backtester" className="btn btn-light">
+            <GlassButton href="/backtester" tone="primary" size="lg">
               Explore the backtester <Arrow />
-            </Link>
-            <Link href="/methodology" className="btn btn-dark">
+            </GlassButton>
+            <GlassButton href="/methodology" size="lg">
               Understand the methodology
-            </Link>
+            </GlassButton>
           </div>
         </div>
         <div className="hero-stage rise" style={{ animationDelay: "360ms" }}>
@@ -226,9 +227,9 @@ export default function Home() {
           </InView>
           <InView delay={0.06} className="lprose">
             <p>A backtest is only as honest as its assumptions. Every one is written down, explained, and tested.</p>
-            <Link href="/methodology" className="btn btn-dark" style={{ marginTop: 22 }}>
+            <GlassButton href="/methodology" size="lg" className="mt-[22px]">
               Read the full methodology <Arrow />
-            </Link>
+            </GlassButton>
           </InView>
         </div>
         <div className="cell">
@@ -270,9 +271,9 @@ export default function Home() {
             Put your strategy <span className="serif">to the test.</span>
           </h2>
           <p>Explore historical market data, test moving-average crossover strategies, and investigate how systematic trading signals behave under different conditions.</p>
-          <Link href="/backtester" className="btn btn-light btn-lg">
+          <GlassButton href="/backtester" tone="primary" size="lg">
             Launch backtester <Arrow />
-          </Link>
+          </GlassButton>
         </InView>
       </section>
     </div>

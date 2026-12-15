@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Panel } from "@/components/ui/Glass";
 import Link from "next/link";
 import { PRESETS } from "@/lib/params";
 import Glossary from "./Glossary";
@@ -32,13 +33,15 @@ export default function Methodology() {
         <p className="dek">A backtest is only as honest as its assumptions. This page starts with every term explained in plain English, then lists every choice the engine makes, why it was made, and what it cannot tell you.</p>
       </header>
       <div className="read-layout">
-        <nav className="toc" aria-label="On this page">
+        <Panel className="toc">
+        <nav aria-label="On this page">
           {TOC.map(([id, label]) => (
             <a key={id} href={`#${id}`}>
               {label}
             </a>
           ))}
         </nav>
+        </Panel>
         <div className="prose">
           <Glossary />
 

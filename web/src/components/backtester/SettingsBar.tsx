@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PRESETS, RULES, RULE_KINDS, isDefaultParams, isJapan, ruleLabel, withRule, type PresetId, type Settings } from "@/lib/params";
 import type { ExecMode, RuleKind } from "@/lib/types";
 import { Segmented, Sheet, Switch, useMedia } from "@/components/ui/Controls";
+import { GlassActionButton, GlassButton, GlassSegmented, GlassSelect, PRIMARY_TINT, Panel } from "@/components/ui/Glass";
 import TickerSearch from "./TickerSearch";
 
 const SUGGESTED = [
@@ -29,7 +30,7 @@ export default function SettingsBar({
 }: {
   value: Settings;
   onChange: (s: Settings) => void;
-  onRun: (next?: Settings) => void;
+  onRun: (next?: Settings) => Promise<void> | void;
   busy: boolean;
   error: string | null;
 }) {
@@ -68,20 +69,25 @@ export default function SettingsBar({
   const body = (
     <>
       <div className="strategy-row">
-        <label className="field f-rule">
-          <span>Strategy</span>
-          <select value={s.rule} onChange={(e) => onChange(withRule(s, e.target.value as RuleKind))}>
-            {(["Trend following", "Mean reversion"] as const).map((fam) => (
-              <optgroup key={fam} label={fam}>
-                {RULE_KINDS.filter((k) => RULES[k].family === fam).map((k) => (
-                  <option key={k} value={k}>
-                    {RULES[k].name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+        <div className="field f-rule">
+          <span className="field-label">Strategy</span>
+          <GlassSelect<RuleKind>
+            label="Strategy"
+            value={s.rule}
+            onChange={(k) => onChange(withRule(s, k))}
+            options={RULE_KINDS.map((k) => ({
+              value: k,
+              group: RULES[k].family,
+              label: (
+                <span className="menu-rule">
+                  {RULES[k].name}
+                  <small>{RULES[k].family}</small>
+                </span>
+              ),
+            }))}
+            display={RULES[s.rule].name}
+          />
+        </div>
         {rule.fields.map((f) => (
           <label key={f.key} className="field f-num">
             <span>{f.label}</span>
@@ -138,17 +144,18 @@ export default function SettingsBar({
             ]}
           />
         </div>
-        <label className="field f-preset">
-          <span>Costs per side</span>
-          <select value={s.preset} onChange={(e) => setPreset(e.target.value as PresetId)}>
-            {Object.entries(PRESETS).map(([id, p]) => (
-              <option key={id} value={id}>
-                {p.label} ({p.commission + p.slippage} bp)
-              </option>
-            ))}
-            <option value="custom">Custom</option>
-          </select>
-        </label>
+        <div className="field f-preset">
+          <span className="field-label">Costs per side</span>
+          <GlassSelect<PresetId>
+            label="Costs per side"
+            value={s.preset}
+            onChange={setPreset}
+            options={[
+              ...Object.entries(PRESETS).map(([id, p]) => ({ value: id as PresetId, group: "presets", label: `${p.label} (${p.commission + p.slippage} bp)` })),
+              { value: "custom" as PresetId, group: "custom", label: "Custom" },
+            ]}
+          />
+        </div>
         <label className="field f-bps">
           <span>Commission bp</span>
           <input type="number" inputMode="decimal" min={0} step={0.5} value={s.commission} onChange={(e) => onChange({ ...s, preset: "custom", commission: Math.max(0, Number(e.target.value)) })} />
@@ -157,19 +164,35 @@ export default function SettingsBar({
           <span>Slippage bp</span>
           <input type="number" inputMode="decimal" min={0} step={0.5} value={s.slippage} onChange={(e) => onChange({ ...s, preset: "custom", slippage: Math.max(0, Number(e.target.value)) })} />
         </label>
-        <button type="submit" className="btn btn-primary f-run" disabled={busy}>
-          {busy ? "Running…" : "Run backtest"}
-        </button>
+        <div className="f-run">
+          <GlassActionButton
+            material="tinted"
+            className={`lg-run ${PRIMARY_TINT}`}
+            pendingLabel="Running"
+            successLabel="Done"
+            resetAfter={1400}
+            onAction={async () => {
+              setOpen(false);
+              await onRun();
+            }}
+          >
+            Run backtest
+          </GlassActionButton>
+          {/* Enter in any field still runs the backtest */}
+          <button type="submit" hidden disabled={busy} />
+        </div>
       </div>
 
       <div className="settings-row secondary">
         <div className="chips quick-picks" aria-label="Quick picks">
           <span className="chips-label">Quick picks</span>
-          {SUGGESTED.map((x) => (
-            <button key={x.t} type="button" className="chip" aria-pressed={s.ticker === x.t} onClick={() => pickTicker(x.t)} title={x.name} aria-label={`${x.t} (${x.name})`}>
-              {x.t}
-            </button>
-          ))}
+          <GlassSegmented<string>
+            label="Quick picks"
+            size="sm"
+            value={SUGGESTED.some((x) => x.t === s.ticker) ? s.ticker : null}
+            onChange={pickTicker}
+            options={SUGGESTED.map((x) => ({ value: x.t, label: x.t, title: x.name, ariaLabel: `${x.t} (${x.name})` }))}
+          />
         </div>
         <div className="field f-flow">
           <span className="field-label">Cash flows</span>
@@ -202,15 +225,17 @@ export default function SettingsBar({
           <input type="date" value={s.end} onChange={(e) => set("end", e.target.value)} />
         </label>
         <div className="chips f-quick" aria-label="Date presets">
-          <button type="button" className="chip" aria-pressed={!s.start && !s.end} onClick={() => onChange({ ...s, start: "", end: "" })}>
-            Max
-          </button>
-          <button type="button" className="chip" aria-pressed={s.start === "2000-01-01" && !s.end} onClick={() => onChange({ ...s, start: "2000-01-01", end: "" })}>
-            Since 2000
-          </button>
-          <button type="button" className="chip" onClick={() => onChange({ ...s, start: yearsAgo(10), end: "" })}>
-            10 years
-          </button>
+          <GlassSegmented<"max" | "2000" | "10y">
+            label="Date presets"
+            size="sm"
+            value={!s.start && !s.end ? "max" : s.start === "2000-01-01" && !s.end ? "2000" : s.start === yearsAgo(10) && !s.end ? "10y" : null}
+            onChange={(v) => onChange({ ...s, start: v === "max" ? "" : v === "2000" ? "2000-01-01" : yearsAgo(10), end: "" })}
+            options={[
+              { value: "max", label: "Max" },
+              { value: "2000", label: "Since 2000" },
+              { value: "10y", label: "10 years" },
+            ]}
+          />
         </div>
         <div className="f-toggles">
           <Switch checked={s.rf} onChange={(v) => set("rf", v)} label="Cash earns the risk-free rate" />
@@ -227,7 +252,7 @@ export default function SettingsBar({
 
   return (
     <form
-      className="panel settings"
+      className="settings-form"
       onSubmit={(e) => {
         e.preventDefault();
         setOpen(false);
@@ -235,22 +260,26 @@ export default function SettingsBar({
       }}
       aria-label="Backtest settings"
     >
-      {mobile ? (
-        <>
+      {/* The sheet sits outside the glass panel: the panel is its own layer, and a fixed
+          sheet inside it would paint under the page content that follows. */}
+      <Panel className="panel settings">
+        {mobile ? (
           <div className="settings-mobile">
             <div>
               <b>{s.ticker || "—"}</b> · {ruleLabel(s)} · {execLabel} · {s.commission + s.slippage} bp
             </div>
-            <button type="button" className="btn btn-ghost btn-sm" aria-expanded={open} onClick={() => setOpen(true)}>
+            <GlassButton size="sm" aria-expanded={open} onClick={() => setOpen(true)}>
               Change settings
-            </button>
+            </GlassButton>
           </div>
-          <Sheet open={open} onClose={() => setOpen(false)} title="Backtest settings">
-            {body}
-          </Sheet>
-        </>
-      ) : (
-        body
+        ) : (
+          body
+        )}
+      </Panel>
+      {mobile && (
+        <Sheet open={open} onClose={() => setOpen(false)} title="Backtest settings">
+          {body}
+        </Sheet>
       )}
     </form>
   );

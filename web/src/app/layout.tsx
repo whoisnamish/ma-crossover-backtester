@@ -3,6 +3,7 @@ import { Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import Masthead, { Logo } from "@/components/Masthead";
 import Providers from "@/components/Providers";
+import "./tailwind.css";
 import "./globals.css";
 
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans-loaded", display: "swap" });

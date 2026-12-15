@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Panel } from "@/components/ui/Glass";
 import Link from "next/link";
 import Exhibit, { Key } from "@/components/Exhibit";
 import { CagrBars, CostChart, DrawdownChart, GrowthChart, LookaheadChart, MonteCarloChart, SweepHeatmap, WalkForwardChart } from "@/components/research/Charts";
@@ -78,17 +79,17 @@ export default function Research() {
       </header>
 
       <div className="kpis" aria-label="Headline results">
-        <div className="kpi">
+        <Panel className="kpi">
           <div className="k">S&amp;P 500 CAGR, crossover vs hold</div>
           <div className="v">{pct(us.strategy.cagr, 2)}</div>
           <div className="s">vs {pct(us.buy_hold.cagr, 2)}</div>
-        </div>
-        <div className="kpi">
+        </Panel>
+        <Panel className="kpi">
           <div className="k">Nikkei 225 CAGR, crossover vs hold</div>
           <div className="v">{pct(jp.strategy.cagr, 2)}</div>
           <div className="s">vs {pct(jp.buy_hold.cagr, 2)}</div>
-        </div>
-        <div className="kpi">
+        </Panel>
+        <Panel className="kpi">
           <div className="k">Worst drawdown, US / Japan</div>
           <div className="v">
             {pct(us.strategy.max_drawdown, 0)} / {pct(jp.strategy.max_drawdown, 0)}
@@ -96,24 +97,26 @@ export default function Research() {
           <div className="s">
             vs {pct(us.buy_hold.max_drawdown, 0)} / {pct(jp.buy_hold.max_drawdown, 0)} holding
           </div>
-        </div>
-        <div className="kpi">
+        </Panel>
+        <Panel className="kpi">
           <div className="k">Breakeven cost per side, US / Japan</div>
           <div className="v">
             {num(usBe, 0)} / {num(jpBe, 0)} bp
           </div>
           <div className="s">above this, holding wins on CAGR</div>
-        </div>
+        </Panel>
       </div>
 
       <div className="read-layout" style={{ marginTop: 40 }}>
-        <nav className="toc" aria-label="On this page">
+        <Panel className="toc">
+        <nav aria-label="On this page">
           {TOC.map(([id, label]) => (
             <a key={id} href={`#${id}`}>
               {label}
             </a>
           ))}
         </nav>
+        </Panel>
 
         <div className="findings">
           <section className="finding" id="question">
@@ -231,7 +234,7 @@ export default function Research() {
                 The result is lopsided. In trending-down blocks the crossover beat holding {pct(usR.trending_down.strategy_beats_pct, 0)} of the time in the US and {pct(jpR.trending_down.strategy_beats_pct, 0)} in Japan. In trending-up blocks it beat holding only {pct(usR.trending_up.strategy_beats_pct, 0)} and {pct(jpR.trending_up.strategy_beats_pct, 0)} of the time, because it is always late getting back in. In other words it works like insurance, and the premium is paid in rising markets.
               </p>
             </div>
-            <div className="table-wrap">
+            <Panel className="table-wrap">
               <table className="data">
                 <caption className="sr-only">Annualised return by regime</caption>
                 <thead>
@@ -259,7 +262,7 @@ export default function Research() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Panel>
             <p className="exhibit-source">Annualised return across all blocks of each type. Direction is the sign of the index’s move over the block. Under a pure random walk only about 18% of blocks would clear the 0.15 threshold.</p>
           </section>
 

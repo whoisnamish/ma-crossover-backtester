@@ -5,50 +5,25 @@
  * Default springs are critically damped (bounce 0): they settle without overshoot.
  * Bounce is reserved for things the user flicks (the sheet release).
  */
-import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { GlassButton, GlassSegmented, GlassSwitch } from "./Glass";
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from "motion/react";
 
 export const SPRING = { type: "spring", bounce: 0, duration: 0.4 } as const;
 export const SPRING_FAST = { type: "spring", bounce: 0, duration: 0.3 } as const;
 
-/* ---------- segmented control: thumb glides between options ---------- */
-export function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-  label,
-}: {
+/* ---------- segmented control and switch: Liquid Glass (see Glass.tsx) ---------- */
+export function Segmented<T extends string>(props: {
   options: { value: T; label: ReactNode; ariaLabel?: string; className?: string }[];
   value: T;
   onChange: (v: T) => void;
   label: string;
 }) {
-  const id = useId();
-  return (
-    <div className="seg" role="group" aria-label={label}>
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <button key={o.value} type="button" className={o.className} aria-pressed={on} aria-label={o.ariaLabel} onClick={() => onChange(o.value)}>
-            {on && <motion.span layoutId={`seg-${id}`} className="seg-thumb" transition={SPRING_FAST} />}
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
+  return <GlassSegmented {...props} />;
 }
 
-/* ---------- switch ---------- */
-export function Switch({ checked, onChange, label, disabled, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean; hint?: string }) {
-  return (
-    <label className="switch-row" aria-disabled={disabled || undefined} title={hint}>
-      <button type="button" role="switch" className="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}>
-        <motion.span className="switch-knob" initial={false} animate={{ x: checked ? 20 : 0 }} transition={SPRING_FAST} />
-      </button>
-      {label}
-    </label>
-  );
+export function Switch(props: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean; hint?: string }) {
+  return <GlassSwitch {...props} />;
 }
 
 /* ---------- entrance: sections rise and fade in once ---------- */
@@ -117,9 +92,9 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
             </div>
             <div className="sheet-head" onPointerDown={(e) => controls.start(e)}>
               <h2>{title}</h2>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+              <GlassButton size="sm" onClick={onClose}>
                 Done
-              </button>
+              </GlassButton>
             </div>
             <div className="sheet-body">{children}</div>
             {footer}
