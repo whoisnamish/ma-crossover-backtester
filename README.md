@@ -19,7 +19,7 @@ A moving average is the average price over the last N days. The main strategy tr
 
 You can change both numbers, pick almost any US ticker or Tokyo `.T` ticker, set trading costs, and compare the result with simply buying and holding.
 
-The backtester also runs five other rules for comparison: an EMA crossover, price above its 200-day average, 12-month momentum, a 55/20-day breakout, and RSI dip buying (the one rule that bets against trends). For any of them it shows whether the rule is invested at the latest close, and you can download the results as CSV, including one file that runs all six rules side by side.
+The backtester also runs five other rules for comparison: an EMA crossover, price above its 200-day average, 12-month momentum, a 55/20-day breakout, and RSI dip buying (the one rule that bets against trends). For any of them it shows whether the rule is invested at the latest close, and you can download a PDF report of the backtest on screen, or the data as CSV, including one file that runs all six rules side by side.
 
 ![The backtester](docs/img/app-backtester.png)
 

@@ -780,3 +780,5 @@ html[data-intro="reveal"] .landing .rise { animation-duration: 1100ms; }
 @media (max-width: 420px) { .f-exec .lg-seg > button { padding-inline: 8px; font-size: 13.5px; } }
 /* the action button measures its label in a hidden copy; keep it on one line so it isn't clipped */
 .lg-run, .lg-run span { white-space: nowrap; }
+/* an open menu moves focus to its panel; the highlighted item shows where you are, so the panel needs no ring */
+[role="menu"]:focus-visible { outline: none; }

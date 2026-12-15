@@ -6,18 +6,13 @@ import Exhibit, { Key } from "@/components/Exhibit";
 import TimeChart from "@/components/charts/TimeChart";
 import { Bars } from "@/components/charts/Svg";
 import { int, longDate, money, num, pct, pp } from "@/lib/format";
+import { EXEC_TEXT, STAT_ROWS } from "@/lib/stats";
 import { verdict } from "@/lib/verdict";
 import { Reveal } from "@/components/ui/Controls";
 import { API_URL } from "@/lib/api";
 import { exportQuery, type Settings } from "@/lib/params";
 import { GlassButton, GlassMenu, Panel } from "@/components/ui/Glass";
-import type { BacktestResponse, Metrics } from "@/lib/types";
-
-const EXEC_TEXT: Record<string, string> = {
-  next_open: "Signal after the close; filled at the next day's open",
-  next_close: "Signal after the close; filled at the next day's close",
-  lookahead: "WRONG: signal and fill on the same close (lookahead)",
-};
+import type { BacktestResponse } from "@/lib/types";
 
 export default function Results({ r, ran }: { r: BacktestResponse; ran: Settings }) {
   const { meta, metrics, series } = r;
@@ -267,13 +262,26 @@ function DownloadIcon() {
   );
 }
 
-/** Where the rule stands at the latest close, plus CSV downloads. */
+/** Where the rule stands at the latest close, plus the PDF and CSV downloads. */
 function TodayPanel({ r, ran }: { r: BacktestResponse; ran: Settings }) {
   const t = r.today;
   const ccy = r.meta.currency;
   const ind = t.indicator;
   const indText = ind && ind.value !== null ? (ind.kind === "pct" ? `${ind.value >= 0 ? "+" : ""}${pct(ind.value, 1)}` : num(ind.value, 1)) : null;
   const pastEnd = t.as_of > r.meta.end;
+  const [pdf, setPdf] = useState<"idle" | "busy" | "error">("idle");
+  const savePdf = async () => {
+    if (pdf === "busy") return;
+    setPdf("busy");
+    try {
+      // the PDF library only loads when someone asks for a report
+      const { downloadReport } = await import("@/lib/report");
+      downloadReport(r, ran);
+      setPdf("idle");
+    } catch {
+      setPdf("error");
+    }
+  };
   const dl = (kind: "daily" | "trades" | "compare") => `${API_URL}/api/export?${exportQuery(ran, kind)}`;
   return (
     <Panel className={`today panel ${t.in_market ? "is-in" : "is-out"}`} role="region" aria-labelledby="today-h">
@@ -323,17 +331,23 @@ function TodayPanel({ r, ran }: { r: BacktestResponse; ran: Settings }) {
         <GlassMenu
           label={
             <>
-              Download CSV <DownloadIcon />
+              {pdf === "busy" ? "Preparing PDF…" : "Download"} <DownloadIcon />
             </>
           }
           size="md"
           items={[
-            { label: "Every day of this backtest", href: dl("daily"), download: true },
-            { label: "Trade list", href: dl("trades"), download: true },
+            { label: "PDF report of this strategy", onSelect: savePdf },
             "separator",
-            { label: "All 6 strategies compared", href: dl("compare"), download: true },
+            { label: "Every day of this backtest (CSV)", href: dl("daily"), download: true },
+            { label: "Trade list (CSV)", href: dl("trades"), download: true },
+            { label: "All 6 strategies compared (CSV)", href: dl("compare"), download: true },
           ]}
         />
+        {pdf === "error" && (
+          <p className="hint" role="alert" style={{ marginTop: 8 }}>
+            The PDF could not be made. Check your connection and try again.
+          </p>
+        )}
       </div>
     </Panel>
   );
@@ -372,28 +386,6 @@ function DataNotes({ warnings }: { warnings: string[] }) {
   );
 }
 
-const ROWS: { key: keyof Metrics; label: string; f: (x: number, ccy: string) => string; higher?: boolean; group?: string }[] = [
-  { key: "cumulative_return", label: "Cumulative return (time-weighted)", f: (x) => pct(x, 0), higher: true, group: "Return" },
-  { key: "cagr", label: "CAGR", f: (x) => pct(x, 2), higher: true },
-  { key: "irr", label: "Money-weighted return (IRR)", f: (x) => pct(x, 2), higher: true },
-  { key: "final_value", label: "Final value", f: (x, c) => money(x, c), higher: true },
-  { key: "total_contributed", label: "Total cash put in", f: (x, c) => money(x, c) },
-  { key: "volatility", label: "Annualised volatility", f: (x) => pct(x, 1), higher: false, group: "Risk" },
-  { key: "sharpe", label: "Sharpe ratio (excess over cash)", f: (x) => num(x), higher: true },
-  { key: "sortino", label: "Sortino ratio", f: (x) => num(x), higher: true },
-  { key: "max_drawdown", label: "Max drawdown", f: (x) => pct(x, 1), higher: true },
-  { key: "max_drawdown_days", label: "Longest drawdown (calendar days)", f: (x) => int(x), higher: false },
-  { key: "calmar", label: "Calmar ratio (CAGR / max DD)", f: (x) => num(x), higher: true },
-  { key: "time_in_market", label: "Time in market", f: (x) => pct(x, 0), group: "Trading" },
-  { key: "trades", label: "Number of trades (round trips)", f: (x) => int(x) },
-  { key: "win_rate", label: "Win rate (closed trades)", f: (x) => pct(x, 0) },
-  { key: "avg_holding_days", label: "Average holding period (trading days)", f: (x) => int(x) },
-  { key: "turnover", label: "Turnover (× average equity per year)", f: (x) => num(x, 2) },
-  { key: "costs_paid", label: "Total costs paid", f: (x, c) => money(x, c), group: "Costs" },
-  { key: "cost_drag_pct_of_invested", label: "Costs as % of cash put in", f: (x) => pct(x, 2) },
-  { key: "cost_drag_cagr", label: "Cost drag on CAGR", f: (x) => pp(x, 2) },
-];
-
 function FullStats({ r }: { r: BacktestResponse }) {
   const [showTrades, setShowTrades] = useState(false);
   const s = r.metrics.strategy;
@@ -416,7 +408,7 @@ function FullStats({ r }: { r: BacktestResponse }) {
               </tr>
             </thead>
             <tbody>
-              {ROWS.filter((row) => (row.key === "irr" || row.key === "total_contributed" ? monthly : true)).flatMap((row) => {
+              {STAT_ROWS.filter((row) => (row.key === "irr" || row.key === "total_contributed" ? monthly : true)).flatMap((row) => {
                 const a = s[row.key] as number | null;
                 const c = b[row.key] as number | null;
                 const better = row.higher === undefined || a === null || c === null ? null : row.higher ? a > c : a < c;

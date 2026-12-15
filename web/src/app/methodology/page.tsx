@@ -99,7 +99,7 @@ export default function Methodology() {
             The backtester shows where the chosen rule stands at the latest close in the data, even if you picked an earlier end date. Prices are end of day from Yahoo Finance and can lag a day. It describes the rule’s state; it is not a recommendation.
           </p>
           <p>
-            Three CSV downloads come at full daily resolution (the charts thin long histories): every day of the backtest with price, indicator lines, signal, position, both account values and drawdowns; the trade list; and all six rules at their default settings, plus yours, run on the same dates, costs and cash flows next to buy-and-hold. In that comparison every rule starts after the longest warm-up of any of them, so the rows are directly comparable.
+            The Download menu has a PDF report of the backtest on screen: the summary, charts, every statistic, yearly returns, the latest 30 trades and a link that runs it again. Three CSV downloads come at full daily resolution (the charts thin long histories): every day of the backtest with price, indicator lines, signal, position, both account values and drawdowns; the trade list; and all six rules at their default settings, plus yours, run on the same dates, costs and cash flows next to buy-and-hold. In that comparison every rule starts after the longest warm-up of any of them, so the rows are directly comparable.
           </p>
 
           <h2 id="timing">Execution timing</h2>
